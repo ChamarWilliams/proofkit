@@ -29,7 +29,7 @@ jobs:
           if command -v unzip; then unzip -o rokit.zip -d "$RUNNER_TEMP/rokit"; else 7z x -y -o"$RUNNER_TEMP/rokit" rokit.zip; fi
           rm rokit.zip
           "$RUNNER_TEMP/rokit/rokit" self-install
-          echo "$HOME/.rokit/bin" >> "$GITHUB_PATH"
+          echo "${USERPROFILE:-$HOME}/.rokit/bin" >> "$GITHUB_PATH"
           "$HOME/.rokit/bin/rokit" install --no-trust-check
       - run: lune run test
       - if: matrix.rokit == 'linux'

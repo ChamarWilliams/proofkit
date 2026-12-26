@@ -21,7 +21,9 @@ function stack.file(source: string): string
 	if string.sub(path, 1, #process.cwd) == process.cwd then
 		path = string.sub(path, #process.cwd + 1)
 	end
-	if string.sub(path, -5) ~= ".luau" and fs.isFile(path .. ".luau") then
+	-- Error text can look like a path; Windows raises on names it can't hold rather than saying no
+	local found, isFile = pcall(fs.isFile, path .. ".luau")
+	if string.sub(path, -5) ~= ".luau" and found and isFile then
 		path ..= ".luau"
 	end
 	return path

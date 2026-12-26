@@ -1,4 +1,4 @@
 local process = require("@lune/process")
-local luautest = require("@luautest")
+local proofkit = require("@proofkit")
 
-process.exit(luautest.run(process.args))
+process.exit(proofkit.run(process.args))

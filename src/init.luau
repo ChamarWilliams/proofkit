@@ -1,10 +1,10 @@
 --!strict
--- luautest: a pytest-like test runner for Luau, run with Lune, plus fakes for testing Roblox game code
+-- proofkit: a pytest-like test suite for any Luau project, run with Lune, with fakes for Roblox code
 
 local runner = require("@self/runner")
 
 return table.freeze({
-	VERSION = "0.1.0",
+	VERSION = "0.5.0",
 	run = runner.run,
 	expect = require("@self/expect"),
 	Clock = require("@self/Clock"),

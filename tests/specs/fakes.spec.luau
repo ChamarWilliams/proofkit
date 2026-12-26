@@ -1,5 +1,5 @@
-local luautest = require("@luautest")
-local expect, Clock, Signal, FakeInstance = luautest.expect, luautest.Clock, luautest.Signal, luautest.FakeInstance
+local proofkit = require("@proofkit")
+local expect, Clock, Signal, FakeInstance = proofkit.expect, proofkit.Clock, proofkit.Signal, proofkit.FakeInstance
 
 return function(test)
 	test("the clock runs delayed work in time order", function()

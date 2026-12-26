@@ -1,0 +1,49 @@
+name: checks
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            rokit: linux
+          - os: windows-latest
+            rokit: windows
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install Rokit tools
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          curl -sSfL -o rokit.zip https://github.com/rojo-rbx/rokit/releases/download/v1.2.0/rokit-1.2.0-${{ matrix.rokit }}-x86_64.zip
+          # Git Bash on Windows has no unzip
+          if command -v unzip; then unzip -o rokit.zip -d "$RUNNER_TEMP/rokit"; else 7z x -y -o"$RUNNER_TEMP/rokit" rokit.zip; fi
+          rm rokit.zip
+          "$RUNNER_TEMP/rokit/rokit" self-install
+          echo "${USERPROFILE:-$HOME}/.rokit/bin" >> "$GITHUB_PATH"
+          # Signed in, so GitHub's limit on anonymous downloads doesn't fail the run
+          "$HOME/.rokit/bin/rokit" authenticate github --token "$GH_TOKEN" --skip-verify
+          "$HOME/.rokit/bin/rokit" install --no-trust-check
+      - run: lune run test
+      - if: matrix.rokit == 'linux'
+        run: stylua --check .
+      - if: matrix.rokit == 'linux'
+        run: selene src studio install.luau tests examples
+      - if: matrix.rokit == 'linux'
+        name: Check what a Wally package would hold
+        shell: bash
+        run: |
+          wally package --list | tee list.txt
+          grep -q 'src' list.txt && grep -q 'studio' list.txt && grep -q 'install.luau' list.txt
+          ! grep -q 'tests' list.txt

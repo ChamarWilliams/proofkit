@@ -1,20 +1,20 @@
-local luautest = require("@luautest")
-local expect, source, modules = luautest.expect, luautest.source, luautest.modules
+local proofkit = require("@proofkit")
+local expect, source, modules = proofkit.expect, proofkit.source, proofkit.modules
 
 local SHOP = "tests/fixtures/Shop.luau"
 
 return function(test)
 	test("a module runs with stand-ins for game and require", function()
-		local Shop = source.module(SHOP, modules.new({}, { Prices = { Sword = 5 } }))
-		expect(Shop.cost("Sword", 3)).toBe(15)
+		local Shop = source.module(SHOP, modules.new({}, { Prices = { Apple = 5 } }))
+		expect(Shop.cost("Apple", 3)).toBe(15)
 	end)
 
 	test("defaults and later additions are both found", function()
 		local registered = {}
-		local stubs = modules.new({}, registered, { Prices = { Sword = 1 } })
-		expect(source.module(SHOP, stubs).cost("Sword", 2)).toBe(2)
-		registered.Prices = { Sword = 9 }
-		expect(source.module(SHOP, stubs).cost("Sword", 2)).toBe(18)
+		local stubs = modules.new({}, registered, { Prices = { Apple = 1 } })
+		expect(source.module(SHOP, stubs).cost("Apple", 2)).toBe(2)
+		registered.Prices = { Apple = 9 }
+		expect(source.module(SHOP, stubs).cost("Apple", 2)).toBe(18)
 	end)
 
 	test("a missing stand-in names the module", function()

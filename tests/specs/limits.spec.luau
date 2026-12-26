@@ -167,6 +167,44 @@ end
 		expect(leftRunning()).toBe("")
 	end)
 
+	test("isolate survives text that isn't valid UTF-8", function()
+		local project = helpers.project("bytes", {
+			["b.spec.luau"] = HEAD .. [[
+return function(test)
+	test("bad bytes \255 in the name", function()
+		expect("\255\254bad é").toBe("ok")
+	end)
+	test("skips with bytes", function(t)
+		t.skip("\237\160\128")
+	end)
+	test("still runs", function() end)
+end
+]],
+		})
+		local code, output = helpers.run(project, "--isolate", "-v")
+		expect(output).toContain([[got "\xFF\xFEbad é"]])
+		expect(output).toContain([[b > bad bytes \xFF in the name]])
+		expect(output).toContain("PASS b > still runs")
+		expect(output).toContain("1 passed, 1 failed, 1 skipped")
+		expect(output).never.toContain("not run")
+		expect(code).toBe(1)
+	end)
+
+	test("cleanup refuses anything but a function", function()
+		local project = helpers.project("cleanup-value", {
+			["c.spec.luau"] = [[
+return function(test)
+	test("passes a result by mistake", function(t)
+		t.cleanup(nil)
+	end)
+end
+]],
+		})
+		local code, output = helpers.run(project)
+		expect(output).toContain("t.cleanup needs a function, got nil")
+		expect(code).toBe(1)
+	end)
+
 	test("a bad option says so", function()
 		local project = helpers.project("usage", {})
 		local code, output = helpers.run(project, "--timeout", "soon")

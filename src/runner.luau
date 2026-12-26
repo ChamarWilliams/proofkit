@@ -54,7 +54,12 @@ function runner.parse(args: { string }): (Options?, string?)
 			options.seed = seed
 		elseif argument == "--new" then
 			local name = value()
-			if not name or not string.match(name, "^[%w_%-][%w_%-/]*$") then
+			if
+				not name
+				or not string.match(name, "^[%w_%-][%w_%-/]*$")
+				or string.match(name, "/$")
+				or string.find(name, "//", 1, true)
+			then
 				return nil, "--new needs a name made of letters, numbers, - or _, such as shop or ui/menu"
 			end
 			options.new = name

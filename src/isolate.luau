@@ -16,7 +16,35 @@ local CLI = (string.match(debug.info(1, "s"), "^(.*[/\\])") or "./") .. "cli"
 
 local isolate = {}
 
+-- JSON only holds valid UTF-8, so other bytes are written out as \xFF
+local function readable(value: any): any
+	if type(value) == "table" then
+		local result = {}
+		for key, item in value do
+			result[key] = readable(item)
+		end
+		return result
+	end
+	if type(value) ~= "string" then
+		return value
+	end
+	local parts = {}
+	local from = 1
+	while true do
+		local valid, bad = utf8.len(value, from)
+		if valid then
+			table.insert(parts, string.sub(value, from))
+			return table.concat(parts)
+		end
+		local at = bad :: number
+		table.insert(parts, string.sub(value, from, at - 1))
+		table.insert(parts, string.format("\\x%02X", string.byte(value, at)))
+		from = at + 1
+	end
+end
+
 local function send(kind: string, data: { [string]: any })
+	data = readable(data)
 	data.kind = kind
 	print(MARK .. serde.encode("json", data))
 end

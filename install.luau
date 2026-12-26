@@ -98,7 +98,7 @@ end
 	)
 end
 
--- A workflow of the project's own, since a private repository can't share an action
+-- A workflow of the project's own, so it can be edited without depending on this repository
 local WORKFLOW = [==[
 name: tests
 on: [push, pull_request]

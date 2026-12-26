@@ -57,6 +57,9 @@ function context.new(suite: any, cleanups: { () -> () }, run: { seed: number, us
 		-- Read by optional modules that need the run's seed
 		_run = run,
 		cleanup = function(fn: () -> ())
+			if type(fn) ~= "function" then
+				error(`t.cleanup needs a function, got {typeof(fn)}`, 2)
+			end
 			table.insert(cleanups, fn)
 		end,
 		skip = skip.raise,

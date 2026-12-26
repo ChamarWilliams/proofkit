@@ -153,7 +153,7 @@ end)
     lune run test -- --isolate         each spec file in its own process
     lune run test -- --seed 123        replay a random or network failure
 
-Exit code: 0 all passed, 1 something failed, 2 nothing ran.
+Exit code: 0 all passed, 1 something failed, 2 nothing ran. Code under test that calls `process.exit` ends a normal run with its own code, even after failures; `--isolate` catches that.
 
 A test that waits too long is stopped and reported. A loop that never yields can't be stopped from inside Lune; `--isolate` kills its process, names it and lists the file's other tests as not run.
 

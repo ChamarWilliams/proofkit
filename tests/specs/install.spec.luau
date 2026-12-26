@@ -78,7 +78,10 @@ end
 		code = helpers.run(project, "--new", "ui/menu")
 		expect(code).toBe(2)
 		expect(fs.readFile(path)).toBe("mine")
-		code = helpers.run(project, "--new", "../out")
-		expect(code).toBe(2)
+		for _, bad in { "../out", "foo/", "a//b" } do
+			code = helpers.run(project, "--new", bad)
+			expect(code).toBe(2)
+		end
+		expect(fs.isDir(`{project}/tests/foo`)).toBe(false)
 	end)
 end

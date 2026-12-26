@@ -4,13 +4,24 @@ A pytest-like test runner for Luau, run from the command line with [Lune](https:
 
 ## Add it to a project
 
-You need Lune on your PATH (or in your project's `rokit.toml` / `aftman.toml`).
+You need Lune on your PATH, or in your project's `rokit.toml` / `aftman.toml`. From a copy of this repository:
 
     lune run <path to this folder>/install -- <path to your project>
     cd <path to your project>
     lune run test
 
 The installer copies `src/` and `studio/` into `tools/luautest/`, adds a `luautest` alias to `.luaurc`, and creates `.lune/test.luau` and an example test if you have none. Run it again to update; it leaves your tests alone. A `.luaurc` with comments has to be edited by hand.
+
+Add `--github` to also write `.github/workflows/luautest.yml`, which runs your tests on every push and pull request. It never overwrites that file. On GitHub, failures also show on the line they came from.
+
+### With Wally (once published)
+
+luautest is not published to Wally yet. Once it is, it takes two commands, because Wally's link files don't work under Lune:
+
+    wally install
+    lune run Packages/_Index/chamarwilliams_luautest@0.5.0/luautest/install -- .
+
+Studio code requires the package as usual and gets the live test runner.
 
 ## Write tests
 
@@ -145,7 +156,7 @@ local Shop = luautest.source.module("src/Shop.luau", stubs)
 
 ## Tests inside Studio
 
-`studio/LiveTests.luau` runs tests against the running game. Sync `tools/luautest/studio` into your place (with Rojo, for example), then call it from a command or the server console:
+`studio/LiveTests.luau` runs tests against the running game. Sync `tools/luautest/studio` into your place (with Rojo, for example), or require it as a Wally package, then call it from a command or the server console:
 
 ```lua
 local LiveTests = require(path.to.LiveTests)

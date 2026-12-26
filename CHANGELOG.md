@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.0
+
+- `install --github`, GitHub error annotations, a Wally manifest (not published) and checks on Linux and Windows.
+
+Difference from the plan: the workflow downloads Rokit's own release instead of using a third-party action.
+
 ## 0.4.0
 
 - `t.network`, `test.random` and `--seed`, adapted from Keystone's testkit.

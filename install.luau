@@ -1,13 +1,24 @@
--- lune run <luautest folder>/install -- <project folder>
+-- lune run <luautest folder>/install -- <project folder> [--github]
 -- Copies luautest into a project. Never overwrites your tests, .lune/test.luau or other aliases.
 local fs = require("@lune/fs")
 local process = require("@lune/process")
 local serde = require("@lune/serde")
 
--- Lune passes the "--" separator through
-local project = if process.args[1] == "--" then process.args[2] else process.args[1]
-if not project or not fs.isDir(project) then
-	print("usage: lune run <luautest folder>/install -- <project folder>")
+local project: string? = nil
+local github, extra = false, false
+for _, argument in process.args do
+	if argument == "--github" then
+		github = true
+	elseif argument == "--" then
+		continue -- Lune passes the separator through
+	elseif project == nil and string.sub(argument, 1, 1) ~= "-" then
+		project = argument
+	else
+		extra = true
+	end
+end
+if not project or extra or not fs.isDir(project) then
+	print("usage: lune run <luautest folder>/install -- <project folder> [--github]")
 	process.exit(2)
 end
 
@@ -68,4 +79,38 @@ if not fs.isDir(`{project}/tests`) then
 		'local luautest = require("@luautest")\nlocal expect = luautest.expect\n\nreturn function(test)\n\ttest("adds numbers", function()\n\t\texpect(1 + 1).toBe(2)\n\tend)\nend\n'
 	)
 end
+
+-- A workflow of the project's own, since a private repository can't share an action
+local WORKFLOW = [==[
+name: tests
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  luautest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install the project's Rokit tools
+        run: |
+          curl -sSfL -o rokit.zip https://github.com/rojo-rbx/rokit/releases/download/v1.2.0/rokit-1.2.0-linux-x86_64.zip
+          unzip -o rokit.zip -d "$RUNNER_TEMP/rokit"
+          rm rokit.zip
+          "$RUNNER_TEMP/rokit/rokit" self-install
+          echo "$HOME/.rokit/bin" >> "$GITHUB_PATH"
+          "$HOME/.rokit/bin/rokit" install --no-trust-check
+      - run: lune run test -- --isolate
+]==]
+if github then
+	fs.writeDir(`{project}/.github/workflows`)
+	local path = `{project}/.github/workflows/luautest.yml`
+	if fs.isFile(path) then
+		print(`left {path} as it is`)
+	else
+		createIfMissing(path, WORKFLOW)
+	end
+end
+
 print("luautest installed. Run your tests with: lune run test")

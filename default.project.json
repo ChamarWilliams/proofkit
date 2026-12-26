@@ -1,0 +1,6 @@
+{
+	"name": "luautest",
+	"tree": {
+		"$path": "studio/LiveTests.luau"
+	}
+}

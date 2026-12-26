@@ -31,9 +31,7 @@ function runner.parse(args: { string }): (Options?, string?)
 	end
 	while index <= #args do
 		local argument = args[index]
-		if argument == "--" then
-			-- Lune passes the separator through
-		elseif argument == "-k" then
+		if argument == "-k" then
 			local words = value()
 			if not words then
 				return nil, "-k needs the words to look for"
@@ -59,9 +57,9 @@ function runner.parse(args: { string }): (Options?, string?)
 			-- Used by --isolate to run one file
 			options.childToken = value()
 			options.childFile = value()
-		elseif string.sub(argument, 1, 1) == "-" then
+		elseif argument ~= "--" and string.sub(argument, 1, 1) == "-" then
 			return nil, `unknown option {argument}`
-		else
+		elseif argument ~= "--" then -- Lune passes the separator through
 			options.folder = (string.gsub(argument, "[/\\]+$", ""))
 		end
 		index += 1

@@ -11,7 +11,10 @@ local HEAD = 'local task = require("@lune/task")\nlocal fs = require("@lune/fs")
 
 local function leftRunning(): string
 	if process.os == "windows" then
-		return ""
+		-- Only lune processes, so this search doesn't find itself
+		local script = "Get-CimInstance Win32_Process -Filter \"Name='lune.exe'\" | "
+			.. "Where-Object { $_.CommandLine -match 'luautest-[0-9]+-[0-9]+' } | ForEach-Object { $_.CommandLine }"
+		return process.exec("powershell", { "-NoProfile", "-Command", script }).stdout
 	end
 	return process.exec("pgrep", { "-af", "luautest-[0-9]+-[0-9]+" }).stdout
 end

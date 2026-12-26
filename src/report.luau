@@ -1,6 +1,27 @@
 --!strict
 -- Prints what happens and works out the exit code
 
+local process = require("@lune/process")
+
+local function escape(text: string, property: boolean): string
+	local result = string.gsub(string.gsub(string.gsub(text, "%%", "%%25"), "\r", "%%0D"), "\n", "%%0A")
+	if property then
+		result = string.gsub(string.gsub(result, ":", "%%3A"), ",", "%%2C")
+	end
+	return result
+end
+
+-- A line GitHub shows beside the changed code
+local function annotation(name: string, message: string): string
+	local first = string.match(message, "^[^\n]*") or ""
+	local file, line = string.match((string.gsub(first, "^in [%a.]+: ", "")), "^(.-%.luau):(%d+)")
+	if not file then
+		file, line = string.match(message, "\n%s+at (.-%.luau):(%d+)")
+	end
+	local where = if file then ` file={escape((string.gsub(file, "\\", "/")), true)},line={line}` else ""
+	return `::error{where}::{escape(`{name}: {message}`, false)}`
+end
+
 local report = {}
 
 function report.new(verbose: boolean)
@@ -51,6 +72,9 @@ function report.new(verbose: boolean)
 	function self.finish(): number
 		for _, failure in failures do
 			print(`\nFAILED {failure.Name}\n    {failure.Message}`)
+			if process.env.GITHUB_ACTIONS == "true" then
+				print(annotation(failure.Name, failure.Message))
+			end
 		end
 		local more = if skipped > 0 then `, {skipped} skipped` else ""
 		if notRun > 0 then

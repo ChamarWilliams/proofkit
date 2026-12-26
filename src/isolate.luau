@@ -98,28 +98,23 @@ function isolate.run(path: string, options: any, reporter: any)
 			print(string.sub(line, 1, at - 1))
 		end
 		local message = serde.decode("json", string.sub(line, at + #MARK))
-		if message.kind == "ready" then
-			deadline = os.clock() + limit + GRACE
-		elseif message.kind == "plan" then
+		-- Any sign of progress starts the limit again
+		if message.kind == "plan" then
 			planned = message.names
-			deadline = os.clock() + limit + GRACE
 		elseif message.kind == "start" then
 			running, limit = message.name, message.limit
 			nextIndex += 1
-			deadline = os.clock() + limit + GRACE
-		elseif message.kind == "step" then
-			deadline = os.clock() + limit + GRACE
 		elseif message.kind == "result" then
 			reported[nextIndex] = true
 			running = nil
 			limit = options.timeout
-			deadline = os.clock() + limit + GRACE
 			reporter.result(message.name, message.outcome, message.message)
 		elseif message.kind == "broken" then
 			reporter.broken(message.name, message.message)
 		elseif message.kind == "done" then
 			finished = true
 		end
+		deadline = os.clock() + limit + GRACE
 	end
 
 	local open = 2

@@ -2,18 +2,25 @@
 -- The t each test is given: skip, cleanup, a fake clock and the fixtures it asks for by name
 
 local Clock = require("./Clock")
+local network = require("./network")
 local skip = require("./skip")
 
 local context = {}
 
 -- Built in; a new one for every test that asks
-local BUILT_IN: { [string]: (any) -> any } = {
+local BUILT_IN: { [string]: any } = {
 	clock = function()
 		return Clock.new()
 	end,
-}
+	network = function(t, seed: number, used: { network: boolean })
+		return function(players: { any })
+			used.network = true
+			return network.new(t.clock, seed, players)
+		end
+	end,
+} :: any
 
-function context.new(suite: any, cleanups: { () -> () }): any
+function context.new(suite: any, cleanups: { () -> () }, seed: number, used: { network: boolean }): any
 	local built: { [string]: { ok: boolean, value: any } } = {}
 	local building: { string } = {}
 
@@ -33,7 +40,7 @@ function context.new(suite: any, cleanups: { () -> () }): any
 	local function resolve(t: any, name: any): any
 		local done = built[name]
 		if not done then
-			local build = suite.fixtures[name] or suite.sharedFixtures[name] or BUILT_IN[name]
+			local build: any = suite.fixtures[name] or suite.sharedFixtures[name] or BUILT_IN[name]
 			if not build then
 				error(`t has no "{name}". Known fixtures: {known()}`, 0)
 			end
@@ -42,7 +49,7 @@ function context.new(suite: any, cleanups: { () -> () }): any
 			end
 			table.insert(building, name)
 			-- Luau can't yield inside __index, so a fixture can't wait
-			local ok, value = pcall(build, t)
+			local ok, value = pcall(build, t, seed, used)
 			table.remove(building)
 			done = { ok = ok, value = value }
 			built[name] = done

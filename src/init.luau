@@ -4,7 +4,7 @@
 local runner = require("@self/runner")
 
 return table.freeze({
-	VERSION = "0.3.0",
+	VERSION = "0.4.0",
 	run = runner.run,
 	expect = require("@self/expect"),
 	Clock = require("@self/Clock"),

@@ -13,6 +13,7 @@ export type Options = {
 	filter: string?,
 	verbose: boolean,
 	timeout: number,
+	seed: number?,
 	isolate: boolean,
 }
 
@@ -78,7 +79,7 @@ function files.run(path: string, options: Options, reporter: Reporter)
 	for _, case in suite.cases do
 		local limit = case.timeout or options.timeout
 		reporter.start(case.name, limit)
-		local outcome, message = execute.case(suite, case, limit, reporter.step)
+		local outcome, message = execute.case(suite, case, limit, reporter.step, options.seed)
 		reporter.result(case.name, outcome, message)
 	end
 	-- Reported after the tests declared before the error, which still run

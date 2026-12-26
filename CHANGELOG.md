@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.0
+
+- `t.network`, `test.random` and `--seed`, adapted from Keystone's testkit.
+- `Clock:schedule(time, callback)`. The fake clock keeps its queue sorted.
+
 ## 0.3.0
 
 - Fixtures (`test.fixture`, `tests/shared.luau`, built-in `t.clock`) and `test.each`.

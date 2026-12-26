@@ -101,7 +101,7 @@ end
 		local code, output = helpers.run(project)
 		expect(code).toBe(1)
 		expect(output).toContain("fixtures need each other in a circle: arena > player > arena")
-		expect(output).toContain('t has no "arnea". Known fixtures: arena, clock, player')
+		expect(output).toContain('t has no "arnea". Known fixtures: arena, clock, network, player')
 		expect(output).toContain("t.clock is already taken")
 		expect(output).toContain("was given an empty list")
 	end)

@@ -4,7 +4,7 @@ local Clock = {}
 Clock.__index = Clock
 
 function Clock.new(startTime: number?)
-	local self = setmetatable({ Now = startTime or 100, _queue = {}, _order = 0 }, Clock)
+	local self = setmetatable({ Now = startTime or 100, _queue = {} }, Clock)
 	self.task = {
 		wait = function(seconds: number?)
 			local startedAt = self.Now
@@ -55,34 +55,40 @@ function Clock:_resume(thread: thread, ...: any)
 end
 
 function Clock:_schedule(thread: thread, seconds: number, ...: any)
-	self._order += 1
-	table.insert(
-		self._queue,
-		{ Thread = thread, At = self.Now + math.max(0, seconds), Order = self._order, Args = { ... } }
-	)
+	self:_insert(thread, self.Now + math.max(0, seconds), ...)
+end
+
+-- The queue stays sorted by time, and by the order added when times are equal
+function Clock:_insert(thread: thread, at: number, ...: any)
+	local low, high = 1, #self._queue + 1
+	while low < high do
+		local middle = (low + high) // 2
+		if self._queue[middle].At <= at then
+			low = middle + 1
+		else
+			high = middle
+		end
+	end
+	table.insert(self._queue, low, { Thread = thread, At = at, Args = table.pack(...) })
+end
+
+-- Runs callback at an exact time, with no rounding from working out a delay
+function Clock:schedule(at: number, callback: any, ...: any)
+	self:_insert(coroutine.create(callback), math.max(self.Now, at), ...)
 end
 
 -- Moves time forward, running everything that falls due in order
 function Clock:advance(seconds: number)
 	local target = self.Now + seconds
 	for _ = 1, 100000 do
-		local nextIndex: number? = nil
-		for index, item in self._queue do
-			local best = nextIndex and self._queue[nextIndex]
-			if
-				item.At <= target
-				and (not best or item.At < best.At or (item.At == best.At and item.Order < best.Order))
-			then
-				nextIndex = index
-			end
-		end
-		if not nextIndex then
+		local item = self._queue[1]
+		if not item or item.At > target then
 			self.Now = target
 			return
 		end
-		local item = table.remove(self._queue, nextIndex)
+		table.remove(self._queue, 1)
 		self.Now = math.max(self.Now, item.At)
-		self:_resume(item.Thread, table.unpack(item.Args))
+		self:_resume(item.Thread, table.unpack(item.Args, 1, item.Args.n))
 	end
 	error("The fake clock ran 100000 steps; something waits 0 seconds in a loop")
 end

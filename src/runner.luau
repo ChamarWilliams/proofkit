@@ -9,7 +9,7 @@ local isolate = require("./isolate")
 local report = require("./report")
 local skip = require("./skip")
 
-local USAGE = "usage: [folder] [-k words] [-v] [--timeout seconds] [--isolate]   (folder defaults to tests)"
+local USAGE = "usage: [folder] [-k words] [-v] [--timeout seconds] [--isolate] [--seed n]   (folder defaults to tests)"
 local DEFAULT_TIMEOUT = 5
 
 local runner = {}
@@ -47,6 +47,12 @@ function runner.parse(args: { string }): (Options?, string?)
 				return nil, "--timeout needs a number of seconds above 0"
 			end
 			options.timeout = seconds
+		elseif argument == "--seed" then
+			local seed = tonumber(value())
+			if not seed or seed % 1 ~= 0 then
+				return nil, "--seed needs a whole number"
+			end
+			options.seed = seed
 		elseif argument == "--isolate" then
 			options.isolate = true
 		elseif argument == "--child" then

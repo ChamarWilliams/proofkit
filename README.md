@@ -71,6 +71,42 @@ end)
 
 Each case is its own test. Use `{value}` in the name for a list of plain values.
 
+## Fake network
+
+`t.network` gives a pretend server and players. Their remotes look like Roblox's and are delivered on `t.clock`, so nothing really waits.
+
+```lua
+test("a parry reaches the server", function(t)
+	local net = t.network({ { name = "Defender", ping = 150, jitter = 20, loss = 0.02 } })
+	local defender = net:player("Defender")
+	local heard = false
+	net:server("Parry").OnServerEvent:Connect(function(player)
+		heard = true
+	end)
+	defender:remote("Parry"):FireServer()
+	t.clock:advance(0.5)
+	expect(heard).toBe(true)
+end)
+```
+
+- Server side: `OnServerEvent`, `FireClient`, `FireAllClients`. Player side: `FireServer`, `OnClientEvent`, `leave()`.
+- `ping` (round trip) and `jitter` are in milliseconds, `loss` from 0 to 1. Or pick `profile = "stable"`, `"mobile"`, `"spiky"` (starts with a spike) or `"volatile"`.
+- Remotes are reliable and ordered: a "lost" packet arrives one round trip late. `net:server(name, { unreliable = true })` can drop and reorder.
+- Values are copied when sent, without functions or metatables. Fake Instances pass by reference.
+- Unlike Roblox, an event with no listener yet is dropped, not queued.
+
+A full example is in `examples/parry` (`lune run test -- examples`).
+
+## Random input
+
+```lua
+test.random("damage is never negative", { runs = 200 }, function(t, random)
+	expect(damage(random:any())).toBeAtLeast(0)
+end)
+```
+
+`random` has `int`, `number`, `chance`, `pick`, `text`, `hostileNumber`, `any` and `mutate(valid)`. The seed comes from the test's name, so every run is the same. A failure prints it, and `--seed <n>` replays it for `random` and `t.network`.
+
 ## Checks
 
 `toBe`, `toEqual`, `toBeTruthy`, `toBeFalsy`, `toBeNil`, `toBeAtMost`, `toBeAtLeast`, `toBeNear(value, tolerance)`, `toContain(text)`, `toError(text?)`. Put `never` before any of them to turn it around. A value of the wrong type, such as `toContain` on nil, always fails.
@@ -83,6 +119,7 @@ Each case is its own test. Use `{value}` in the name for a list of plain values.
     lune run test -- other/folder      a different folder
     lune run test -- --timeout 10      time limit per test, in seconds (default 5)
     lune run test -- --isolate         each spec file in its own process
+    lune run test -- --seed 123        replay a random or network failure
 
 Exit code: 0 all passed, 1 something failed, 2 nothing ran.
 

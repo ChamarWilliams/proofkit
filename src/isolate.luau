@@ -62,6 +62,10 @@ local function childArguments(path: string, token: string, options: any): { stri
 	local arguments = { "run", CLI, "--", options.folder, "--child", token, path }
 	table.insert(arguments, "--timeout")
 	table.insert(arguments, tostring(options.timeout))
+	if options.seed then
+		table.insert(arguments, "--seed")
+		table.insert(arguments, string.format("%.0f", options.seed))
+	end
 	if options.filter then
 		table.insert(arguments, "-k")
 		table.insert(arguments, options.filter)

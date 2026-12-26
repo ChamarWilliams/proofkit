@@ -1,7 +1,7 @@
 --!strict
 -- What one spec file declares: its tests, its fixtures and what runs around them
 
-export type Case = { name: string, timeout: number?, body: (...any) -> (), case: any? }
+export type Case = { name: string, timeout: number?, body: (...any) -> (), case: any?, runs: number? }
 export type Suite = {
 	name: string,
 	cases: { Case },
@@ -85,6 +85,25 @@ function suite.new(name: string, filter: string?): Suite
 				error(`there is already a fixture called "{fixtureName}"`, 2)
 			end
 			into[fixtureName] = build
+		end,
+		random = function(testName: string, options: any, body: any)
+			open("test.random")
+			noTestsInShared()
+			if type(options) == "function" then
+				options, body = {}, options
+			end
+			if type(testName) ~= "string" or type(body) ~= "function" then
+				error('test.random needs a name and a function: test.random("name", function(t, random) end)', 2)
+			end
+			local runs = options.runs or 100
+			if type(runs) ~= "number" or runs < 1 or runs % 1 ~= 0 then
+				error("test.random needs a whole number of runs above 0", 2)
+			end
+			local before = #result.cases
+			add(testName, options.timeout, body)
+			if #result.cases > before then
+				result.cases[#result.cases].runs = runs
+			end
 		end,
 		each = function(template: string, cases: { any }, options: any, body: any)
 			open("test.each")

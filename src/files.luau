@@ -51,13 +51,21 @@ function files.run(path: string, options: Options, reporter: Reporter)
 	local name = files.suiteName(path, options.folder)
 	local suite = suiteModule.new(name, options.filter)
 
-	-- The chunk is named after its file, so require("./helper") inside a spec resolves from the spec
-	local ok, problem = pcall(function()
-		local chunk = luau.load(fs.readFile(path), {
-			debugName = "@" .. string.sub(path, 1, -6),
+	-- A chunk is named after its file, so require("./helper") inside it resolves from there
+	local function load(file: string): any
+		local chunk = luau.load(fs.readFile(file), {
+			debugName = "@" .. string.sub(file, 1, -6),
 			injectGlobals = true,
 		}) :: any
-		chunk()(suite.test)
+		return chunk()
+	end
+
+	local ok, problem = pcall(function()
+		local shared = `{options.folder}/shared.luau`
+		if fs.isFile(shared) then
+			suite.declareShared(load(shared))
+		end
+		load(path)(suite.test)
 	end)
 	suite.seal()
 

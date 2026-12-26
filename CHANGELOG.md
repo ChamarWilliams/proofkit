@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0
+
+- Fixtures (`test.fixture`, `tests/shared.luau`, built-in `t.clock`) and `test.each`.
+
+Difference from the plan: a fixture can't yield, because Luau can't yield while looking up `t.name`.
+
 ## 0.2.0
 
 - Each test gets `t`, with `t.skip` and `t.cleanup`. Old `function(skip)` tests still work.

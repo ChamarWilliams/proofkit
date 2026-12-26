@@ -40,6 +40,37 @@ end
 
 A test runs after its whole file has loaded, in the order declared.
 
+## Fixtures
+
+A fixture is a named setup piece. A test gets it by using its name on `t`:
+
+```lua
+test.fixture("arena", function(t)
+	local arena = {}
+	t.cleanup(function() end)
+	return arena
+end)
+
+test("the arena starts empty", function(t)
+	expect(#t.arena).toBe(0)
+end)
+```
+
+A fixture is built on first use, once per test, and may use other fixtures. It can't yield. Fixtures, `before` and `after` for every file go in `tests/shared.luau`, which returns `function(test)`; a file's own fixture wins over a shared one. `t.clock` is built in: a fresh fake clock.
+
+## One test, many inputs
+
+```lua
+test.each("a sword costs {price} at level {level}", {
+	{ level = 1, price = 5 },
+	{ level = 10, price = 8 },
+}, function(t, case)
+	expect(case.price).toBeAtLeast(5)
+end)
+```
+
+Each case is its own test. Use `{value}` in the name for a list of plain values.
+
 ## Checks
 
 `toBe`, `toEqual`, `toBeTruthy`, `toBeFalsy`, `toBeNil`, `toBeAtMost`, `toBeAtLeast`, `toBeNear(value, tolerance)`, `toContain(text)`, `toError(text?)`. Put `never` before any of them to turn it around. A value of the wrong type, such as `toContain` on nil, always fails.

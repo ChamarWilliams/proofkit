@@ -3,6 +3,7 @@
 
 local task = require("@lune/task")
 
+local context = require("./context")
 local expect = require("./expect")
 local skip = require("./skip")
 local stack = require("./stack")
@@ -64,16 +65,7 @@ function execute.case(suite: any, case: any, limit: number, onStep: () -> ()): (
 	local failures: { string } = {}
 	local skipped: string? = nil
 
-	local t = setmetatable({
-		cleanup = function(fn: () -> ())
-			table.insert(cleanups, fn)
-		end,
-		skip = skip.raise,
-	}, {
-		__call = function(_, reason: string?)
-			skip.raise(reason)
-		end,
-	})
+	local t = context.new(suite, cleanups)
 
 	local function step(label: string?, fn: () -> ())
 		onStep()
@@ -93,12 +85,14 @@ function execute.case(suite: any, case: any, limit: number, onStep: () -> ()): (
 		for _, before in suite.befores do
 			before(t)
 		end
-		case.body(t)
+		case.body(t, case.case)
 	end)
-	for _, after in suite.afters do
-		step("in test.after", function()
-			after(t)
-		end)
+	for _, afters in { suite.afters, suite.sharedAfters } do
+		for _, after in afters do
+			step("in test.after", function()
+				after(t)
+			end)
+		end
 	end
 	-- Last added runs first, and one that errors doesn't stop the rest
 	while #cleanups > 0 do

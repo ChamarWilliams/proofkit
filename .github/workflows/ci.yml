@@ -1,5 +1,8 @@
 name: checks
-on: [push, pull_request]
+on:
+  push:
+    branches: [main]
+  pull_request:
 
 permissions:
   contents: read
@@ -17,12 +20,13 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Install Rokit tools
         shell: bash
         run: |
           curl -sSfL -o rokit.zip https://github.com/rojo-rbx/rokit/releases/download/v1.2.0/rokit-1.2.0-${{ matrix.rokit }}-x86_64.zip
-          unzip -o rokit.zip -d "$RUNNER_TEMP/rokit"
+          # Git Bash on Windows has no unzip
+          if command -v unzip; then unzip -o rokit.zip -d "$RUNNER_TEMP/rokit"; else 7z x -y -o"$RUNNER_TEMP/rokit" rokit.zip; fi
           rm rokit.zip
           "$RUNNER_TEMP/rokit/rokit" self-install
           echo "$HOME/.rokit/bin" >> "$GITHUB_PATH"

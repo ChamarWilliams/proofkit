@@ -1,8 +1,8 @@
 -- Runs the real command line against throwaway projects
 local fs = require("@lune/fs")
 local process = require("@lune/process")
-local luautest = require("@luautest")
-local expect = luautest.expect
+local proofkit = require("@proofkit")
+local expect = proofkit.expect
 
 local TMP = process.env.TMPDIR or process.env.TEMP or "/tmp"
 
@@ -11,7 +11,7 @@ local function write(path: string, text: string)
 end
 
 local function newProject(name: string): string
-	local project = `{TMP}/luautest-{name}`
+	local project = `{TMP}/proofkit-{name}`
 	if fs.isDir(project) then
 		fs.removeDir(project)
 	end
@@ -49,14 +49,14 @@ return function(test)
 		write(
 			`{project}/tests/deep/math.spec.luau`,
 			[[
-local luautest = require("@luautest")
+local proofkit = require("@proofkit")
 local two = require("./helper")
 return function(test)
 	test("good", function()
-		luautest.expect(two).toBe(2)
+		proofkit.expect(two).toBe(2)
 	end)
 	test("bad", function()
-		luautest.expect(two).toBe(3)
+		proofkit.expect(two).toBe(3)
 	end)
 	test("later", function(skip)
 		skip("not built yet")
@@ -95,6 +95,6 @@ end
 		install(project)
 		expect(fs.readFile(`{project}/tests/example.spec.luau`)).toBe("-- edited")
 		expect(fs.readFile(`{project}/.luaurc`)).toContain('"mine"')
-		expect(fs.readFile(`{project}/.luaurc`)).toContain('"luautest"')
+		expect(fs.readFile(`{project}/.luaurc`)).toContain('"proofkit"')
 	end)
 end

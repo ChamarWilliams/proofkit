@@ -1,10 +1,11 @@
 [package]
-name = "chamarwilliams/luautest"
+name = "chamarwilliams/proofkit"
 description = "A pytest-like test suite for Luau projects, with Roblox fakes"
 version = "0.5.0"
 registry = "https://github.com/UpliftGames/wally-index"
 realm = "shared"
-# Stops "wally publish" until the name and license are chosen
+# Stops "wally publish" until publishing to Wally is decided
 private = true
-include = ["src", "src/**", "studio", "studio/**", "install.luau", "default.project.json", "wally.toml", "README.md", "CHANGELOG.md"]
+license = "MIT"
+include = ["src", "src/**", "studio", "studio/**", "install.luau", "default.project.json", "wally.toml", "README.md", "CHANGELOG.md", "LICENSE"]
 exclude = ["**"]

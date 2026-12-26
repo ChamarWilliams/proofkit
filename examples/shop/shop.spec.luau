@@ -1,5 +1,5 @@
 -- Setup shared by tests, one test over many inputs, errors, and random input
-local expect = require("@luautest").expect
+local expect = require("@proofkit").expect
 local Shop = require("./Shop")
 
 return function(test)

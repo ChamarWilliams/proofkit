@@ -1,4 +1,4 @@
-local expect = require("@luautest").expect
+local expect = require("@proofkit").expect
 
 return function(test)
 	test("matchers pass when they should", function()

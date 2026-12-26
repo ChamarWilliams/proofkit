@@ -2,21 +2,21 @@
 local fs = require("@lune/fs")
 local process = require("@lune/process")
 local task = require("@lune/task")
-local luautest = require("@luautest")
+local proofkit = require("@proofkit")
 local helpers = require("../helpers")
-local expect = luautest.expect
+local expect = proofkit.expect
 
 local HEAD = 'local task = require("@lune/task")\nlocal fs = require("@lune/fs")\n'
-	.. 'local expect = require("@luautest").expect\n'
+	.. 'local expect = require("@proofkit").expect\n'
 
 local function leftRunning(): string
 	if process.os == "windows" then
 		-- Only lune processes, so this search doesn't find itself
 		local script = "Get-CimInstance Win32_Process -Filter \"Name='lune.exe'\" | "
-			.. "Where-Object { $_.CommandLine -match 'luautest-[0-9]+-[0-9]+' } | ForEach-Object { $_.CommandLine }"
+			.. "Where-Object { $_.CommandLine -match 'proofkit-[0-9]+-[0-9]+' } | ForEach-Object { $_.CommandLine }"
 		return process.exec("powershell", { "-NoProfile", "-Command", script }).stdout
 	end
-	return process.exec("pgrep", { "-af", "luautest-[0-9]+-[0-9]+" }).stdout
+	return process.exec("pgrep", { "-af", "proofkit-[0-9]+-[0-9]+" }).stdout
 end
 
 return function(test)
@@ -77,7 +77,7 @@ end
 		expect(output).toContain("0 passed, 2 failed")
 	end)
 
-	test("an unexpected error shows where it came from, without luautest's frames", function()
+	test("an unexpected error shows where it came from, without proofkit's frames", function()
 		local project = helpers.project("stack", {
 			["s.spec.luau"] = [[
 local function price(item)
@@ -93,7 +93,7 @@ end
 		local _, output = helpers.run(project)
 		expect(output).toContain("tests/s.spec.luau:2: attempt to index nil")
 		expect(output).toContain("at tests/s.spec.luau:6")
-		expect(output).never.toContain("tools/luautest")
+		expect(output).never.toContain("tools/proofkit")
 	end)
 
 	test("a hang that yields is stopped, named and cleaned up", function()

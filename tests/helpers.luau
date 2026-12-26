@@ -1,4 +1,4 @@
--- Builds throwaway projects with luautest installed, and runs commands in them
+-- Builds throwaway projects with proofkit installed, and runs commands in them
 local fs = require("@lune/fs")
 local process = require("@lune/process")
 
@@ -12,7 +12,7 @@ function helpers.lune(folder: string, ...: string): (number, string)
 end
 
 function helpers.emptyProject(name: string): string
-	local project = `{TMP}/luautest-{name}`
+	local project = `{TMP}/proofkit-{name}`
 	if fs.isDir(project) then
 		fs.removeDir(project)
 	end

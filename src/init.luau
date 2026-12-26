@@ -1,5 +1,5 @@
 --!strict
--- luautest: a pytest-like test suite for any Luau project, run with Lune, with fakes for Roblox code
+-- proofkit: a pytest-like test suite for any Luau project, run with Lune, with fakes for Roblox code
 
 local runner = require("@self/runner")
 

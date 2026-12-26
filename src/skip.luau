@@ -1,7 +1,7 @@
 --!strict
 -- How a test says it was skipped: an error with a known start
 
-local PREFIX = "luautest.skip: "
+local PREFIX = "proofkit.skip: "
 
 local skip = {}
 

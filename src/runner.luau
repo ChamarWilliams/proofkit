@@ -75,7 +75,7 @@ function runner.parse(args: { string }): (Options?, string?)
 end
 
 local STARTER = [[
-local expect = require("@luautest").expect
+local expect = require("@proofkit").expect
 
 return function(test)
 	test("describe what should happen", function()

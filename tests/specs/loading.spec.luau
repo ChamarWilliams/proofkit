@@ -1,5 +1,5 @@
-local luautest = require("@luautest")
-local expect, source, modules = luautest.expect, luautest.source, luautest.modules
+local proofkit = require("@proofkit")
+local expect, source, modules = proofkit.expect, proofkit.source, proofkit.modules
 
 local SHOP = "tests/fixtures/Shop.luau"
 

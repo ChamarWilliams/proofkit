@@ -1,5 +1,5 @@
 --!strict
--- Turns Luau stack frames into "file.luau:line", leaving out luautest's own frames
+-- Turns Luau stack frames into "file.luau:line", leaving out proofkit's own frames
 
 local fs = require("@lune/fs")
 local process = require("@lune/process")
@@ -29,7 +29,7 @@ function stack.file(source: string): string
 	return path
 end
 
--- The first line outside luautest that led here, such as "tests/shop.spec.luau:12"
+-- The first line outside proofkit that led here, such as "tests/shop.spec.luau:12"
 function stack.caller(): string?
 	local level = 2
 	while true do

@@ -1,1 +1,1 @@
-{ "aliases": { "luautest": "./src" } }
+{ "aliases": { "proofkit": "./src" } }

@@ -1,10 +1,10 @@
 -- Fixtures and test.each, checked through the real command line
 local fs = require("@lune/fs")
-local luautest = require("@luautest")
+local proofkit = require("@proofkit")
 local helpers = require("../helpers")
-local expect = luautest.expect
+local expect = proofkit.expect
 
-local HEAD = 'local fs = require("@lune/fs")\nlocal expect = require("@luautest").expect\n'
+local HEAD = 'local fs = require("@lune/fs")\nlocal expect = require("@proofkit").expect\n'
 
 return function(test)
 	test("two tests never share a fixture's value, and it is built once per test", function()

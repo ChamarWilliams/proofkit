@@ -1,9 +1,9 @@
 -- The optional fake network, and test.random
-local luautest = require("@luautest")
-local network = require("@luautest/network")
+local proofkit = require("@proofkit")
+local network = require("@proofkit/network")
 local fs = require("@lune/fs")
 local helpers = require("../helpers")
-local expect, FakeInstance = luautest.expect, luautest.FakeInstance
+local expect, FakeInstance = proofkit.expect, proofkit.FakeInstance
 
 local PROFILES = { "stable", "mobile", "spiky", "volatile" }
 
@@ -112,7 +112,7 @@ return function(test)
 	test("random failures replay from the printed seed", function()
 		local project = helpers.project("random", {
 			["r.spec.luau"] = [[
-local expect = require("@luautest").expect
+local expect = require("@proofkit").expect
 return function(test)
 	test.fixture("box", function()
 		return {}
@@ -155,7 +155,7 @@ end
 	test("only a spec that asks for the network loads it", function()
 		local project = helpers.project("no-network", {
 			["a.spec.luau"] = [[
-local luautest = require("@luautest")
+local proofkit = require("@proofkit")
 return function(test)
 	test.random("core works", { runs = 3 }, function(t)
 		t.clock:advance(1)
@@ -164,13 +164,13 @@ end
 ]],
 		})
 		-- With the module gone, anything that loaded it would fail
-		fs.removeFile(`{project}/tools/luautest/src/network.luau`)
+		fs.removeFile(`{project}/tools/proofkit/src/network.luau`)
 		for _, flags in { "-v", "--isolate" } do
 			local code, output = helpers.run(project, flags)
 			expect(output).toContain("1 passed, 0 failed")
 			expect(code).toBe(0)
 		end
-		fs.writeFile(`{project}/tests/b.spec.luau`, 'require("@luautest/network")\nreturn function() end')
+		fs.writeFile(`{project}/tests/b.spec.luau`, 'require("@proofkit/network")\nreturn function() end')
 		local code, output = helpers.run(project)
 		expect(code).toBe(1)
 		expect(output).toContain("b (could not load)")

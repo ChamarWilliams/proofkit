@@ -8,7 +8,7 @@ local task = require("@lune/task")
 local files = require("./files")
 
 -- Marks the lines a child writes for its parent; anything else is the test's own output
-local MARK = "\1luautest "
+local MARK = "\1proofkit "
 local GRACE = 1
 local STARTUP = 10
 
@@ -77,7 +77,7 @@ local serial = 0
 
 function isolate.run(path: string, options: any, reporter: any)
 	serial += 1
-	local token = `luautest-{os.time()}-{math.random(100000, 999999)}-{serial}`
+	local token = `proofkit-{os.time()}-{math.random(100000, 999999)}-{serial}`
 	local child = process.create("lune", childArguments(path, token, options))
 
 	local name = files.suiteName(path, options.folder)

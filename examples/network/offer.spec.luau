@@ -1,6 +1,6 @@
 -- Does a timed confirmation still work on a slow connection?
-local expect = require("@luautest").expect
-local network = require("@luautest/network")
+local expect = require("@proofkit").expect
+local network = require("@proofkit/network")
 local Offer = require("./Offer")
 
 local WINDOW = 0.3

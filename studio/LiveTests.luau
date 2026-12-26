@@ -4,7 +4,7 @@
 
 local RunService = game:GetService("RunService")
 
-local SKIP = "luautest.skip: "
+local SKIP = "proofkit.skip: "
 
 local LiveTests = {}
 

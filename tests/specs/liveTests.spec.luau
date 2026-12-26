@@ -1,6 +1,6 @@
 -- Loads the Studio runner with a stand-in for RunService
-local luautest = require("@luautest")
-local expect, source, modules = luautest.expect, luautest.source, luautest.modules
+local proofkit = require("@proofkit")
+local expect, source, modules = proofkit.expect, proofkit.source, proofkit.modules
 
 local function load(isStudio: boolean, suites: { [string]: any }): (any, any)
 	local stubs = modules.new({

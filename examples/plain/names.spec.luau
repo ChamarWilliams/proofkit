@@ -1,5 +1,5 @@
 -- The basics: no Roblox, no setup
-local expect = require("@luautest").expect
+local expect = require("@proofkit").expect
 local Names = require("./Names")
 
 return function(test)

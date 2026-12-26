@@ -1,5 +1,5 @@
-local luautest = require("@luautest")
-local expect, Signal = luautest.expect, luautest.Signal
+local proofkit = require("@proofkit")
+local expect, Signal = proofkit.expect, proofkit.Signal
 
 local function message(body: () -> ()): string
 	local ok, problem = pcall(body)
@@ -68,7 +68,7 @@ return function(test)
 			expect(function()
 				t.skip("later")
 			end).toError()
-		end)).toContain("luautest.skip: later")
+		end)).toContain("proofkit.skip: later")
 	end)
 
 	test("toEqual names each difference, five at most", function()

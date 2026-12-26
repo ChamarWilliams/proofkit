@@ -1,5 +1,5 @@
 --!strict
--- Optional, for multiplayer code: require("@luautest/network"). A pretend server and players whose remotes
+-- Optional, for multiplayer code: require("@proofkit/network"). A pretend server and players whose remotes
 -- arrive late on a fake clock. Adapted from Keystone's NetSimulator
 
 local FakeInstance = require("./FakeInstance")

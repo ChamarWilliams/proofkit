@@ -1,5 +1,5 @@
--- lune run <luautest folder>/install -- <project folder> [--github]
--- Copies luautest into a project. Never overwrites your tests, .lune/test.luau or other aliases.
+-- lune run <proofkit folder>/install -- <project folder> [--github]
+-- Copies proofkit into a project. Never overwrites your tests, .lune/test.luau or other aliases.
 local fs = require("@lune/fs")
 local process = require("@lune/process")
 local serde = require("@lune/serde")
@@ -18,11 +18,11 @@ for _, argument in process.args do
 	end
 end
 if not project or extra or not fs.isDir(project) then
-	print("usage: lune run <luautest folder>/install -- <project folder> [--github]")
+	print("usage: lune run <proofkit folder>/install -- <project folder> [--github]")
 	process.exit(2)
 end
 
-local ALIAS = "./tools/luautest/src"
+local ALIAS = "./tools/proofkit/src"
 
 -- Read .luaurc first, so a file we can't parse stops the install before anything changes
 local configPath = `{project}/.luaurc`
@@ -31,15 +31,15 @@ if fs.isFile(configPath) then
 	local ok, decoded = pcall(serde.decode, "json", fs.readFile(configPath))
 	if not ok then
 		print(
-			`Could not read {configPath} (comments are not supported here). Add this alias yourself:\n  "luautest": "{ALIAS}"`
+			`Could not read {configPath} (comments are not supported here). Add this alias yourself:\n  "proofkit": "{ALIAS}"`
 		)
 		process.exit(1)
 	end
 	config = decoded
 end
 config.aliases = config.aliases or {}
-if config.aliases.luautest and config.aliases.luautest ~= ALIAS then
-	print(`{configPath} already has a different "luautest" alias. Nothing was changed.`)
+if config.aliases.proofkit and config.aliases.proofkit ~= ALIAS then
+	print(`{configPath} already has a different "proofkit" alias. Nothing was changed.`)
 	process.exit(1)
 end
 
@@ -53,11 +53,13 @@ local function copy(from: string, to: string)
 		end
 	end
 end
-copy(`{here}/src`, `{project}/tools/luautest/src`)
-copy(`{here}/studio`, `{project}/tools/luautest/studio`)
+copy(`{here}/src`, `{project}/tools/proofkit/src`)
+copy(`{here}/studio`, `{project}/tools/proofkit/studio`)
+-- The MIT license asks to travel with copies
+fs.writeFile(`{project}/tools/proofkit/LICENSE`, fs.readFile(`{here}/LICENSE`))
 
-if not config.aliases.luautest then
-	config.aliases.luautest = ALIAS
+if not config.aliases.proofkit then
+	config.aliases.proofkit = ALIAS
 	fs.writeFile(configPath, serde.encode("json", config, true))
 end
 
@@ -70,14 +72,14 @@ end
 fs.writeDir(`{project}/.lune`)
 createIfMissing(
 	`{project}/.lune/test.luau`,
-	'local process = require("@lune/process")\nlocal luautest = require("@luautest")\n\nprocess.exit(luautest.run(process.args))\n'
+	'local process = require("@lune/process")\nlocal proofkit = require("@proofkit")\n\nprocess.exit(proofkit.run(process.args))\n'
 )
 if not fs.isDir(`{project}/tests`) then
 	fs.writeDir(`{project}/tests`)
 	createIfMissing(
 		`{project}/tests/example.spec.luau`,
 		[[
-local expect = require("@luautest").expect
+local expect = require("@proofkit").expect
 
 -- Replace this with your own code: require it here, then test what it does
 local function addItem(inventory, item)
@@ -105,7 +107,7 @@ permissions:
   contents: read
 
 jobs:
-  luautest:
+  proofkit:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -121,7 +123,7 @@ jobs:
 ]==]
 if github then
 	fs.writeDir(`{project}/.github/workflows`)
-	local path = `{project}/.github/workflows/luautest.yml`
+	local path = `{project}/.github/workflows/proofkit.yml`
 	if fs.isFile(path) then
 		print(`left {path} as it is`)
 	else
@@ -129,4 +131,4 @@ if github then
 	end
 end
 
-print("luautest installed. Run your tests with: lune run test")
+print("proofkit installed. Run your tests with: lune run test")

@@ -1,4 +1,4 @@
-# luautest (working name)
+# Proofkit
 
 A pytest-like test suite for any Luau project, run from the command line with [Lune](https://github.com/lune-org/lune). Use it for any code: shops, saves, UI logic, tools. It needs no Roblox; fakes for testing Roblox code without opening Studio, and a fake network for multiplayer code, are extras you use only if you want them. Tested with Lune 0.11.1.
 
@@ -10,16 +10,16 @@ You need Lune on your PATH, or in your project's `rokit.toml` / `aftman.toml`. F
     cd <path to your project>
     lune run test
 
-The installer copies `src/` and `studio/` into `tools/luautest/`, adds a `luautest` alias to `.luaurc`, and creates `.lune/test.luau` and an example test if you have none. Run it again to update; it leaves your tests alone. A `.luaurc` with comments has to be edited by hand.
+The installer copies `src/` and `studio/` into `tools/proofkit/`, adds a `proofkit` alias to `.luaurc`, and creates `.lune/test.luau` and an example test if you have none. Run it again to update; it leaves your tests alone. A `.luaurc` with comments has to be edited by hand.
 
-Add `--github` to also write `.github/workflows/luautest.yml`, which runs your tests on every push and pull request. It never overwrites that file. On GitHub, failures also show on the line they came from.
+Add `--github` to also write `.github/workflows/proofkit.yml`, which runs your tests on every push and pull request. It never overwrites that file. On GitHub, failures also show on the line they came from.
 
 ### With Wally (once published)
 
-luautest is not published to Wally yet. Once it is, it takes two commands, because Wally's link files don't work under Lune:
+Proofkit is not published to Wally yet. Once it is, it takes two commands, because Wally's link files don't work under Lune:
 
     wally install
-    lune run Packages/_Index/chamarwilliams_luautest@0.5.0/luautest/install -- .
+    lune run Packages/_Index/chamarwilliams_proofkit@0.5.0/proofkit/install -- .
 
 Studio code requires the package as usual and gets the live test runner.
 
@@ -30,7 +30,7 @@ Studio code requires the package as usual and gets the live test runner.
 This creates `tests/shop.spec.luau`. A test is a name and a function:
 
 ```lua
-local expect = require("@luautest").expect
+local expect = require("@proofkit").expect
 
 return function(test)
 	test("buying takes coins", function()
@@ -46,7 +46,7 @@ Every file ending in `.spec.luau` under `tests/` is found on its own, subfolders
 ## Setup, cleanup and skipping
 
 ```lua
-local expect = require("@luautest").expect
+local expect = require("@proofkit").expect
 
 return function(test)
 	test.before(function(t) end) -- runs before and after each test in this file
@@ -119,7 +119,7 @@ end)
 Only needed for code that talks over the network, and loaded only if a spec requires it. `network.new` gives a pretend server and players. Their remotes look like Roblox's and are delivered on `t.clock`, so nothing really waits.
 
 ```lua
-local network = require("@luautest/network")
+local network = require("@proofkit/network")
 
 test("a chat message reaches the server", function(t)
 	local net = network.new(t, { { name = "Alex", ping = 150, jitter = 20, loss = 0.02 } })
@@ -169,15 +169,15 @@ A test that waits too long is stopped and reported. A loop that never yields can
 | `modules.new(services, registered, defaults?)` | Stand-ins for `game` and `require(a.b.Name)` inside a loaded file |
 
 ```lua
-local stubs = luautest.modules.new({}, { Prices = { apple = 5 } })
-local Shop = luautest.source.module("src/Shop.luau", stubs)
+local stubs = proofkit.modules.new({}, { Prices = { apple = 5 } })
+local Shop = proofkit.source.module("src/Shop.luau", stubs)
 ```
 
 `modules` matches a `require` by the last name in its path, which suits instance requires, not string requires.
 
 ## Tests inside Studio
 
-`studio/LiveTests.luau` runs tests against the running game. Sync `tools/luautest/studio` into your place (with Rojo, for example), or require it as a Wally package, then call it from a command or the server console:
+`studio/LiveTests.luau` runs tests against the running game. Sync `tools/proofkit/studio` into your place (with Rojo, for example), or require it as a Wally package, then call it from a command or the server console:
 
 ```lua
 local LiveTests = require(path.to.LiveTests)
@@ -191,10 +191,10 @@ print(LiveTests.run(folderOfTestModules, {
 
 Each ModuleScript returns `function(test) test("name", function(t) t.expect(ok, "why") end) end`. `t` also has `skip` and `waitFor`. It refuses to run outside Studio. It has only been tested with a stand-in for Studio, not in Studio itself.
 
-## Work on luautest itself
+## Work on proofkit itself
 
     lune run test
 
 ## License
 
-None chosen yet. Until there is one, other people have no right to reuse this, so add a `LICENSE` file before sharing it.
+[MIT](LICENSE)

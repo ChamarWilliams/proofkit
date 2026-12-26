@@ -1,9 +1,9 @@
 -- The installer, the workflow it can write, and GitHub annotations
 local fs = require("@lune/fs")
 local process = require("@lune/process")
-local luautest = require("@luautest")
+local proofkit = require("@proofkit")
 local helpers = require("../helpers")
-local expect = luautest.expect
+local expect = proofkit.expect
 
 local function snapshot(folder: string, into: { [string]: string }?): { [string]: string }
 	local found = into or {}
@@ -28,7 +28,7 @@ return function(test)
 		local code, output = helpers.run(project)
 		expect(output).toContain("1 passed, 0 failed")
 		expect(code).toBe(0)
-		expect(first[`{project}/.github/workflows/luautest.yml`]).toContain("lune run test -- --isolate")
+		expect(first[`{project}/.github/workflows/proofkit.yml`]).toContain("lune run test -- --isolate")
 	end)
 
 	test("an existing workflow is left alone, and none is written unless asked", function()
@@ -36,15 +36,15 @@ return function(test)
 		helpers.install(project)
 		expect(fs.isDir(`{project}/.github`)).toBe(false)
 		fs.writeDir(`{project}/.github/workflows`)
-		fs.writeFile(`{project}/.github/workflows/luautest.yml`, "mine")
+		fs.writeFile(`{project}/.github/workflows/proofkit.yml`, "mine")
 		helpers.install(project, "--github")
-		expect(fs.readFile(`{project}/.github/workflows/luautest.yml`)).toBe("mine")
+		expect(fs.readFile(`{project}/.github/workflows/proofkit.yml`)).toBe("mine")
 	end)
 
 	test("failures are annotated on GitHub, with newlines and percent signs escaped", function()
 		local project = helpers.project("annotate", {
 			["a.spec.luau"] = [[
-local expect = require("@luautest").expect
+local expect = require("@proofkit").expect
 return function(test)
 	test("50% off", function()
 		expect({ price = 1 }).toEqual({ price = 2 })

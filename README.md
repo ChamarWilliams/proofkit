@@ -40,7 +40,7 @@ Other tools are the better pick for some jobs. This table comes from each projec
 | | Runs where | Pick it when | What to know |
 | --- | --- | --- | --- |
 | **Proofkit** | Lune | You want to test logic, plain or Roblox, with no build step | Roblox behaviour is stood in for, not real |
-| [LuneTest](https://github.com/AustinBarikdar/LuneTest) | Lune, Roblox Studio or Roblox's servers | You need the real engine for some tests, `RemoteFunction`, or fake DataStores | Needs Rojo, Lune and Wally. Its README calls it early (0.x) |
+| [LuneTest](https://github.com/AustinBarikdar/LuneTest) | Lune, Roblox Studio or Roblox's servers | You need the real engine for some tests, a simulated client and server network with `RemoteFunction`, or fake DataStores | Its README describes one simulated player and no ping, jitter or packet loss. Needs Rojo, Lune and Wally, and calls itself early (0.x) |
 | [Jest Lua](https://github.com/jsdotlua/jest-lua) | Inside Roblox | You want Jest's full feature set, including mocks and fake timers, inside the engine | Its README says it can't run under Lune yet |
 | [frktest](https://github.com/itsfrank/frktest) | Lune and other standalone runtimes | You want a small assertion and suite library | No command line or test discovery |
 | [TestEZ](https://github.com/Roblox/TestEZ) | Roblox, or Lemur in CI | You already have TestEZ tests | Archived on GitHub |

@@ -1,5 +1,6 @@
 --!strict
--- A pretend server and players whose remotes arrive late on a fake clock. Adapted from Keystone's NetSimulator
+-- Optional, for multiplayer code: require("@luautest/network"). A pretend server and players whose remotes
+-- arrive late on a fake clock. Adapted from Keystone's NetSimulator
 
 local FakeInstance = require("./FakeInstance")
 local Rng = require("./rng")
@@ -81,7 +82,14 @@ local function settingsFor(given: any): any
 	return settings
 end
 
-function network.new(clock: any, seed: number, players: { any }): any
+function network.new(t: any, players: { any }): any
+	local run = type(t) == "table" and rawget(t, "_run")
+	if not run then
+		error("network.new needs the test's t first: network.new(t, players)", 2)
+	end
+	-- A failing test then prints the seed to replay it with
+	run.used = true
+	local clock, seed = t.clock, run.seed
 	local startedAt = clock.Now
 	local byName: { [string]: any } = {}
 	local ordered: { any } = {}

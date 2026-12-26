@@ -81,17 +81,17 @@ end
 		local project = helpers.project("mistakes", {
 			["a.spec.luau"] = HEAD .. [[
 return function(test)
-	test.fixture("arena", function(t)
-		return t.player
+	test.fixture("shop", function(t)
+		return t.prices
 	end)
-	test.fixture("player", function(t)
-		return t.arena
+	test.fixture("prices", function(t)
+		return t.shop
 	end)
 	test("circle", function(t)
-		local _ = t.arena
+		local _ = t.shop
 	end)
 	test("typo", function(t)
-		local _ = t.arnea
+		local _ = t.shpo
 	end)
 end
 ]],
@@ -100,8 +100,8 @@ end
 		})
 		local code, output = helpers.run(project)
 		expect(code).toBe(1)
-		expect(output).toContain("fixtures need each other in a circle: arena > player > arena")
-		expect(output).toContain('t has no "arnea". Known fixtures: arena, clock, network, player')
+		expect(output).toContain("fixtures need each other in a circle: shop > prices > shop")
+		expect(output).toContain('t has no "shpo". Known fixtures: clock, prices, shop')
 		expect(output).toContain("t.clock is already taken")
 		expect(output).toContain("was given an empty list")
 	end)

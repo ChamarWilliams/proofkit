@@ -2,7 +2,6 @@
 -- The t each test is given: skip, cleanup, a fake clock and the fixtures it asks for by name
 
 local Clock = require("./Clock")
-local network = require("./network")
 local skip = require("./skip")
 
 local context = {}
@@ -12,15 +11,9 @@ local BUILT_IN: { [string]: any } = {
 	clock = function()
 		return Clock.new()
 	end,
-	network = function(t, seed: number, used: { network: boolean })
-		return function(players: { any })
-			used.network = true
-			return network.new(t.clock, seed, players)
-		end
-	end,
 } :: any
 
-function context.new(suite: any, cleanups: { () -> () }, seed: number, used: { network: boolean }): any
+function context.new(suite: any, cleanups: { () -> () }, run: { seed: number, used: boolean }): any
 	local built: { [string]: { ok: boolean, value: any } } = {}
 	local building: { string } = {}
 
@@ -49,7 +42,7 @@ function context.new(suite: any, cleanups: { () -> () }, seed: number, used: { n
 			end
 			table.insert(building, name)
 			-- Luau can't yield inside __index, so a fixture can't wait
-			local ok, value = pcall(build, t, seed, used)
+			local ok, value = pcall(build, t)
 			table.remove(building)
 			done = { ok = ok, value = value }
 			built[name] = done
@@ -61,6 +54,8 @@ function context.new(suite: any, cleanups: { () -> () }, seed: number, used: { n
 	end
 
 	return setmetatable({
+		-- Read by optional modules that need the run's seed
+		_run = run,
 		cleanup = function(fn: () -> ())
 			table.insert(cleanups, fn)
 		end,

@@ -1,6 +1,6 @@
 [package]
 name = "chamarwilliams/luautest"
-description = "A pytest-like test runner and Roblox fakes for Luau"
+description = "A pytest-like test suite for Luau projects, with Roblox fakes"
 version = "0.5.0"
 registry = "https://github.com/UpliftGames/wally-index"
 realm = "shared"

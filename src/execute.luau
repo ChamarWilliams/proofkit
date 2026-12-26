@@ -66,9 +66,9 @@ local function once(suite: any, case: any, limit: number, onStep: () -> (), seed
 	local cleanups: { () -> () } = {}
 	local failures: { string } = {}
 	local skipped: string? = nil
-	local used = { network = false }
+	local run = { seed = seed, used = false }
 
-	local t = context.new(suite, cleanups, seed, used)
+	local t = context.new(suite, cleanups, run)
 	local source = if case.runs then random.new(seed) else case.case
 
 	local function step(label: string?, fn: () -> (), allowed: number)
@@ -107,12 +107,12 @@ local function once(suite: any, case: any, limit: number, onStep: () -> (), seed
 	end
 
 	if #failures > 0 then
-		return "fail", table.concat(failures, "\n    "), used.network
+		return "fail", table.concat(failures, "\n    "), run.used
 	end
 	if skipped then
-		return "skip", skipped, used.network
+		return "skip", skipped, run.used
 	end
-	return "pass", nil, used.network
+	return "pass", nil, run.used
 end
 
 -- onStep is told before each step starts, so a parent process can tell a slow test from a stuck one.
@@ -129,12 +129,12 @@ function execute.case(suite: any, case: any, limit: number, onStep: () -> (), gi
 			return "fail", `took longer than the time limit of {limit}s after {run - 1} of {runs} runs`
 		end
 		local runSeed = if case.runs then rng.hash(`{seed}/{run}`) else seed
-		local outcome, message, usedNetwork = once(suite, case, left, onStep, runSeed)
+		local outcome, message, usedSeed = once(suite, case, left, onStep, runSeed)
 		if outcome == "fail" then
 			if case.runs then
 				message = `{message}\n    on run {run} of {runs}, seed {seed} (replay with --seed {seed})`
-			elseif usedNetwork then
-				message = `{message}\n    network seed {seed} (replay with --seed {seed})`
+			elseif usedSeed then
+				message = `{message}\n    seed {seed} (replay with --seed {seed})`
 			end
 			return outcome, message
 		elseif outcome == "skip" then

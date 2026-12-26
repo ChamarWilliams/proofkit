@@ -9,12 +9,13 @@ local isolate = require("./isolate")
 local report = require("./report")
 local skip = require("./skip")
 
-local USAGE = "usage: [folder] [-k words] [-v] [--timeout seconds] [--isolate] [--seed n]   (folder defaults to tests)"
+local USAGE =
+	"usage: [folder] [-k words] [-v] [--timeout seconds] [--isolate] [--seed n] [--new name]   (folder defaults to tests)"
 local DEFAULT_TIMEOUT = 5
 
 local runner = {}
 
-export type Options = files.Options & { childToken: string?, childFile: string? }
+export type Options = files.Options & { childToken: string?, childFile: string?, new: string? }
 
 function runner.parse(args: { string }): (Options?, string?)
 	local options: Options = {
@@ -51,6 +52,12 @@ function runner.parse(args: { string }): (Options?, string?)
 				return nil, "--seed needs a whole number"
 			end
 			options.seed = seed
+		elseif argument == "--new" then
+			local name = value()
+			if not name or not string.match(name, "^[%w_%-][%w_%-/]*$") then
+				return nil, "--new needs a name made of letters, numbers, - or _, such as shop or ui/menu"
+			end
+			options.new = name
 		elseif argument == "--isolate" then
 			options.isolate = true
 		elseif argument == "--child" then
@@ -67,6 +74,29 @@ function runner.parse(args: { string }): (Options?, string?)
 	return options, nil
 end
 
+local STARTER = [[
+local expect = require("@luautest").expect
+
+return function(test)
+	test("describe what should happen", function()
+		expect(1 + 1).toBe(2)
+	end)
+end
+]]
+
+-- Writes a new spec file to fill in, and never over an existing one
+local function create(folder: string, name: string): number
+	local path = `{folder}/{name}.spec.luau`
+	if fs.isFile(path) then
+		print(`{path} already exists`)
+		return 2
+	end
+	fs.writeDir(string.match(path, "^(.*)/") :: string)
+	fs.writeFile(path, STARTER)
+	print(`created {path}`)
+	return 0
+end
+
 -- Call inside a test to mark it skipped
 runner.skip = skip.raise
 
@@ -80,6 +110,9 @@ function runner.run(args: { string }?): number
 	if options.childFile then
 		isolate.child(options.childFile, options)
 		return 0
+	end
+	if options.new then
+		return create(options.folder, options.new)
 	end
 	if not fs.isDir(options.folder) then
 		print(`There is no folder called "{options.folder}" here.\n{USAGE}`)

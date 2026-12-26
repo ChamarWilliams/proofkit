@@ -1,5 +1,7 @@
--- The fake network and test.random
+-- The optional fake network, and test.random
 local luautest = require("@luautest")
+local network = require("@luautest/network")
+local fs = require("@lune/fs")
 local helpers = require("../helpers")
 local expect, FakeInstance = luautest.expect, luautest.FakeInstance
 
@@ -11,7 +13,7 @@ local function deliveries(t, profile: string, count: number, unreliable: boolean
 	for index = 1, others or 0 do
 		table.insert(players, 1, { name = `other{index}`, profile = profile })
 	end
-	local net = t.network(players)
+	local net = network.new(t, players)
 	local log = {}
 	net:server("Ping", { unreliable = unreliable }).OnServerEvent:Connect(function(_, number)
 		table.insert(log, { number = number, at = t.clock.Now })
@@ -55,7 +57,7 @@ return function(test)
 	end)
 
 	test("values are copied when sent, and instances are not", function(t)
-		local net = t.network({ { name = "A", ping = 100 } })
+		local net = network.new(t, { { name = "A", ping = 100 } })
 		local part = FakeInstance.new("Part")
 		local sent = { hits = 1, part = part, run = function() end }
 		sent.self = setmetatable({}, { __index = function() end })
@@ -75,7 +77,7 @@ return function(test)
 	end)
 
 	test("server to player, and leaving drops what is in flight", function(t)
-		local net = t.network({ { name = "A", ping = 100 }, { name = "B", ping = 100 } })
+		local net = network.new(t, { { name = "A", ping = 100 }, { name = "B", ping = 100 } })
 		local heard = {}
 		for _, name in { "A", "B" } do
 			net:player(name):remote("Say").OnClientEvent:Connect(function(word)
@@ -97,13 +99,13 @@ return function(test)
 
 	test("bad settings are explained", function(t)
 		expect(function()
-			t.network({ { name = "A", profile = "slow" } })
+			network.new(t, { { name = "A", profile = "slow" } })
 		end).toError('unknown profile "slow"')
 		expect(function()
-			t.network({ { name = "A", pnig = 3 } })
+			network.new(t, { { name = "A", pnig = 3 } })
 		end).toError('unknown setting "pnig"')
 		expect(function()
-			t.network({ { name = "A", loss = 2 } })
+			network.new(t, { { name = "A", loss = 2 } })
 		end).toError("bad loss")
 	end)
 
@@ -144,9 +146,33 @@ end
 		expect(draws(again)).toContain(draws(first))
 	end)
 
-	test("the parry example passes, and its naive rule fails at 150 ms", function()
+	test("the three examples pass", function()
 		local code, output = helpers.lune(".", "test", "--", "examples", "-v")
-		expect(output).toContain("3 passed, 0 failed")
+		expect(output).toContain("13 passed, 0 failed")
 		expect(code).toBe(0)
+	end)
+
+	test("only a spec that asks for the network loads it", function()
+		local project = helpers.project("no-network", {
+			["a.spec.luau"] = [[
+local luautest = require("@luautest")
+return function(test)
+	test.random("core works", { runs = 3 }, function(t)
+		t.clock:advance(1)
+	end)
+end
+]],
+		})
+		-- With the module gone, anything that loaded it would fail
+		fs.removeFile(`{project}/tools/luautest/src/network.luau`)
+		for _, flags in { "-v", "--isolate" } do
+			local code, output = helpers.run(project, flags)
+			expect(output).toContain("1 passed, 0 failed")
+			expect(code).toBe(0)
+		end
+		fs.writeFile(`{project}/tests/b.spec.luau`, 'require("@luautest/network")\nreturn function() end')
+		local code, output = helpers.run(project)
+		expect(code).toBe(1)
+		expect(output).toContain("b (could not load)")
 	end)
 end

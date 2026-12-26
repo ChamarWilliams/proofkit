@@ -76,7 +76,23 @@ if not fs.isDir(`{project}/tests`) then
 	fs.writeDir(`{project}/tests`)
 	createIfMissing(
 		`{project}/tests/example.spec.luau`,
-		'local luautest = require("@luautest")\nlocal expect = luautest.expect\n\nreturn function(test)\n\ttest("adds numbers", function()\n\t\texpect(1 + 1).toBe(2)\n\tend)\nend\n'
+		[[
+local expect = require("@luautest").expect
+
+-- Replace this with your own code: require it here, then test what it does
+local function addItem(inventory, item)
+	inventory[item] = (inventory[item] or 0) + 1
+end
+
+return function(test)
+	test("picking up an item twice makes a stack of two", function()
+		local inventory = {}
+		addItem(inventory, "apple")
+		addItem(inventory, "apple")
+		expect(inventory).toEqual({ apple = 2 })
+	end)
+end
+]]
 	)
 end
 

@@ -2,6 +2,8 @@
 
 ## 0.5.0
 
+- A general suite for any project: `--new <name>` creates a test file, a shop example, a plainer starter test. The fake network is its own module, `@luautest/network`, used as `network.new(t, players)`; nothing else loads it. It was `t.network` in 0.4.0. Examples are now `plain`, `shop` and `network`.
+- This came as a commit after 0.5.0 rather than inside the milestones.
 - `install --github`, GitHub error annotations, a Wally manifest (not published) and checks on Linux and Windows.
 
 Difference from the plan: the workflow downloads Rokit's own release instead of using a third-party action.

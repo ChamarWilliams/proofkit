@@ -65,4 +65,20 @@ end
 		)
 		expect(run("false")).never.toContain("::error")
 	end)
+
+	test("--new writes a passing test file, and never over one", function()
+		local project = helpers.project("new", {})
+		local code = helpers.run(project, "--new", "ui/menu")
+		expect(code).toBe(0)
+		local path = `{project}/tests/ui/menu.spec.luau`
+		expect(fs.isFile(path)).toBe(true)
+		local _, output = helpers.run(project)
+		expect(output).toContain("1 passed, 0 failed")
+		fs.writeFile(path, "mine")
+		code = helpers.run(project, "--new", "ui/menu")
+		expect(code).toBe(2)
+		expect(fs.readFile(path)).toBe("mine")
+		code = helpers.run(project, "--new", "../out")
+		expect(code).toBe(2)
+	end)
 end

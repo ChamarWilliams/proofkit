@@ -1,6 +1,6 @@
 # luautest (working name)
 
-A pytest-like test runner for Luau, run from the command line with [Lune](https://github.com/lune-org/lune), plus fakes for testing Roblox game code without opening Studio. Tested with Lune 0.11.1.
+A pytest-like test suite for any Luau project, run from the command line with [Lune](https://github.com/lune-org/lune). Use it for any code: shops, saves, UI logic, tools. It needs no Roblox; fakes for testing Roblox code without opening Studio, and a fake network for multiplayer code, are extras you use only if you want them. Tested with Lune 0.11.1.
 
 ## Add it to a project
 
@@ -23,9 +23,27 @@ luautest is not published to Wally yet. Once it is, it takes two commands, becau
 
 Studio code requires the package as usual and gets the live test runner.
 
-## Write tests
+## Add a test
 
-Any file ending in `.spec.luau` under `tests/`, subfolders included:
+    lune run test -- --new shop
+
+This creates `tests/shop.spec.luau`. A test is a name and a function:
+
+```lua
+local expect = require("@luautest").expect
+
+return function(test)
+	test("buying takes coins", function()
+		local coins = 100
+		coins -= 30
+		expect(coins).toBe(70)
+	end)
+end
+```
+
+Every file ending in `.spec.luau` under `tests/` is found on its own, subfolders included. `examples/plain` shows the basics, and `examples/shop` shows fixtures, many inputs and random input (`lune run test -- examples`).
+
+## Setup, cleanup and skipping
 
 ```lua
 local expect = require("@luautest").expect
@@ -34,16 +52,16 @@ return function(test)
 	test.before(function(t) end) -- runs before and after each test in this file
 	test.after(function(t) end)
 
-	test("a thrown saber comes back", { timeout = 10 }, function(t)
+	test("loading a save", { timeout = 10 }, function(t)
 		t.cleanup(function() end) -- runs even if the test fails; last added runs first
 		expect(2 + 2).toBe(4)
 		expect(5).never.toBe(6)
 		expect(function()
-			error("must be positive")
-		end).toError("must be positive")
+			error("save is corrupt")
+		end).toError("corrupt")
 	end)
 
-	test("trading", function(t)
+	test("cloud sync", function(t)
 		t.skip("not built yet")
 	end)
 end
@@ -56,14 +74,14 @@ A test runs after its whole file has loaded, in the order declared.
 A fixture is a named setup piece. A test gets it by using its name on `t`:
 
 ```lua
-test.fixture("arena", function(t)
-	local arena = {}
+test.fixture("basket", function(t)
+	local basket = {}
 	t.cleanup(function() end)
-	return arena
+	return basket
 end)
 
-test("the arena starts empty", function(t)
-	expect(#t.arena).toBe(0)
+test("a new basket is empty", function(t)
+	expect(#t.basket).toBe(0)
 end)
 ```
 
@@ -72,29 +90,45 @@ A fixture is built on first use, once per test, and may use other fixtures. It c
 ## One test, many inputs
 
 ```lua
-test.each("a sword costs {price} at level {level}", {
-	{ level = 1, price = 5 },
-	{ level = 10, price = 8 },
+test.each("{count} apples cost {price}", {
+	{ count = 1, price = 5 },
+	{ count = 10, price = 45 },
 }, function(t, case)
-	expect(case.price).toBeAtLeast(5)
+	expect(case.price).toBeAtMost(case.count * 5)
 end)
 ```
 
 Each case is its own test. Use `{value}` in the name for a list of plain values.
 
-## Fake network
-
-`t.network` gives a pretend server and players. Their remotes look like Roblox's and are delivered on `t.clock`, so nothing really waits.
+## Random input
 
 ```lua
-test("a parry reaches the server", function(t)
-	local net = t.network({ { name = "Defender", ping = 150, jitter = 20, loss = 0.02 } })
-	local defender = net:player("Defender")
+test.random("a length is never negative", { runs = 200 }, function(t, random)
+	expect(#random:text()).toBeAtLeast(0)
+end)
+```
+
+`random` has `int`, `number`, `chance`, `pick`, `text`, `hostileNumber`, `any` and `mutate(valid)`. The seed comes from the test's name, so every run is the same. A failure prints it, and `--seed <n>` replays it, for `random` and the fake network.
+
+## Checks
+
+`toBe`, `toEqual`, `toBeTruthy`, `toBeFalsy`, `toBeNil`, `toBeAtMost`, `toBeAtLeast`, `toBeNear(value, tolerance)`, `toContain(text)`, `toError(text?)`. Put `never` before any of them to turn it around. A value of the wrong type, such as `toContain` on nil, always fails.
+
+## Multiplayer (optional)
+
+Only needed for code that talks over the network, and loaded only if a spec requires it. `network.new` gives a pretend server and players. Their remotes look like Roblox's and are delivered on `t.clock`, so nothing really waits.
+
+```lua
+local network = require("@luautest/network")
+
+test("a chat message reaches the server", function(t)
+	local net = network.new(t, { { name = "Alex", ping = 150, jitter = 20, loss = 0.02 } })
+	local alex = net:player("Alex")
 	local heard = false
-	net:server("Parry").OnServerEvent:Connect(function(player)
+	net:server("Chat").OnServerEvent:Connect(function(player)
 		heard = true
 	end)
-	defender:remote("Parry"):FireServer()
+	alex:remote("Chat"):FireServer()
 	t.clock:advance(0.5)
 	expect(heard).toBe(true)
 end)
@@ -106,26 +140,13 @@ end)
 - Values are copied when sent, without functions or metatables. Fake Instances pass by reference.
 - Unlike Roblox, an event with no listener yet is dropped, not queued.
 
-A full example is in `examples/parry` (`lune run test -- examples`).
-
-## Random input
-
-```lua
-test.random("damage is never negative", { runs = 200 }, function(t, random)
-	expect(damage(random:any())).toBeAtLeast(0)
-end)
-```
-
-`random` has `int`, `number`, `chance`, `pick`, `text`, `hostileNumber`, `any` and `mutate(valid)`. The seed comes from the test's name, so every run is the same. A failure prints it, and `--seed <n>` replays it for `random` and `t.network`.
-
-## Checks
-
-`toBe`, `toEqual`, `toBeTruthy`, `toBeFalsy`, `toBeNil`, `toBeAtMost`, `toBeAtLeast`, `toBeNear(value, tolerance)`, `toContain(text)`, `toError(text?)`. Put `never` before any of them to turn it around. A value of the wrong type, such as `toContain` on nil, always fails.
+`examples/network` checks that a timed confirmation still works for a player with a high ping.
 
 ## Run them
 
     lune run test                      every test
-    lune run test -- -k sword          tests whose "file > name" contains "sword"
+    lune run test -- --new shop        create tests/shop.spec.luau
+    lune run test -- -k apple          tests whose "file > name" contains "apple"
     lune run test -- -v                also list passing tests
     lune run test -- other/folder      a different folder
     lune run test -- --timeout 10      time limit per test, in seconds (default 5)
@@ -148,7 +169,7 @@ A test that waits too long is stopped and reported. A loop that never yields can
 | `modules.new(services, registered, defaults?)` | Stand-ins for `game` and `require(a.b.Name)` inside a loaded file |
 
 ```lua
-local stubs = luautest.modules.new({}, { Prices = { Sword = 5 } })
+local stubs = luautest.modules.new({}, { Prices = { apple = 5 } })
 local Shop = luautest.source.module("src/Shop.luau", stubs)
 ```
 
@@ -161,9 +182,9 @@ local Shop = luautest.source.module("src/Shop.luau", stubs)
 ```lua
 local LiveTests = require(path.to.LiveTests)
 print(LiveTests.run(folderOfTestModules, {
-	filter = "combat",
+	filter = "shop",
 	setup = function(t, onCleanup)
-		t.spawnDummy = function() ... end -- your game's helpers
+		t.openShop = function() ... end -- your game's helpers
 	end,
 }))
 ```

@@ -1,5 +1,5 @@
 --!strict
--- luautest: a pytest-like test runner for Luau, run with Lune, plus fakes for testing Roblox game code
+-- luautest: a pytest-like test suite for any Luau project, run with Lune, with fakes for Roblox code
 
 local runner = require("@self/runner")
 

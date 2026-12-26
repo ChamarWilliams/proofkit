@@ -18,7 +18,7 @@ export type Suite = {
 local suite = {}
 
 -- Names t already uses, so a fixture can't take them
-local RESERVED = { skip = true, cleanup = true, clock = true, network = true }
+local RESERVED = { skip = true, cleanup = true, clock = true, _run = true }
 
 function suite.new(name: string, filter: string?): Suite
 	local sealed, sharing = false, false

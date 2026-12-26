@@ -23,6 +23,8 @@ jobs:
       - uses: actions/checkout@v5
       - name: Install Rokit tools
         shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           curl -sSfL -o rokit.zip https://github.com/rojo-rbx/rokit/releases/download/v1.2.0/rokit-1.2.0-${{ matrix.rokit }}-x86_64.zip
           # Git Bash on Windows has no unzip
@@ -30,6 +32,8 @@ jobs:
           rm rokit.zip
           "$RUNNER_TEMP/rokit/rokit" self-install
           echo "${USERPROFILE:-$HOME}/.rokit/bin" >> "$GITHUB_PATH"
+          # Signed in, so GitHub's limit on anonymous downloads doesn't fail the run
+          "$HOME/.rokit/bin/rokit" authenticate github --token "$GH_TOKEN" --skip-verify
           "$HOME/.rokit/bin/rokit" install --no-trust-check
       - run: lune run test
       - if: matrix.rokit == 'linux'

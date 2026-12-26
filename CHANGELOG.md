@@ -2,6 +2,7 @@
 
 ## 0.5.0
 
+- Fixed from review: isolated runs survive text that is not valid UTF-8, `--new` refuses a trailing slash, `t.cleanup` refuses a non-function.
 - Named Proofkit (it was luautest) and released under the MIT license.
 - A general suite for any project: `--new <name>` creates a test file, a shop example, a plainer starter test. The fake network is its own module, `@proofkit/network`, used as `network.new(t, players)`; nothing else loads it. It was `t.network` in 0.4.0. Examples are now `plain`, `shop` and `network`.
 - This came as a commit after 0.5.0 rather than inside the milestones.

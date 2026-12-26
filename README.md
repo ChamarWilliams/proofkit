@@ -1,14 +1,76 @@
 # Proofkit
 
-A pytest-like test suite for any Luau project, run from the command line with [Lune](https://github.com/lune-org/lune). Use it for any code: shops, saves, UI logic, tools. It needs no Roblox; fakes for testing Roblox code without opening Studio, and a fake network for multiplayer code, are extras you use only if you want them. Tested with Lune 0.11.1.
+![License: MIT](https://img.shields.io/badge/License-MIT-green?style=for-the-badge)
+![Luau](https://img.shields.io/badge/Luau-00A2FF?style=for-the-badge)
+![Lune](https://img.shields.io/badge/Runs_on-Lune-5B4B8A?style=for-the-badge)
 
-## Add it to a project
+A test suite for Luau that runs from the terminal. It finds your tests, gives each one the setup it asks for, and tells you which line failed and why. Plain Luau needs nothing but [Lune](https://github.com/lune-org/lune). For Roblox code it adds stand-ins (a clock, events, instances, a fake network) so you can test game logic without opening Studio.
 
-You need Lune on your PATH, or in your project's `rokit.toml` / `aftman.toml`. From a copy of this repository:
+```lua
+local expect = require("@proofkit").expect
 
-    lune run <path to this folder>/install -- <path to your project>
-    cd <path to your project>
-    lune run test
+return function(test)
+	test("buying takes coins", function()
+		local coins = 100
+		coins -= 30
+		expect(coins).toBe(70)
+	end)
+end
+```
+
+```text
+$ lune run test
+tests/shop.spec.luau: 1 run
+
+1 passed, 0 failed in 0.00s
+```
+
+## Why Proofkit
+
+- **Nothing to build.** Point it at a folder of tests. There is no Rojo project, place file or package manager step.
+- **Test one piece of a real file.** `source` loads a game file, or a single function from it, with stand-ins you choose for `game` and `require`. You don't restructure the code first.
+- **Time and lag under your control.** `t.clock` moves only when a test advances it, and the fake network gives each player their own ping, jitter and packet loss.
+- **Repeatable random input.** `test.random` throws odd values at your code, and a failure prints the seed that replays it.
+- **Stuck tests are named.** Every test has a time limit, and `--isolate` also kills a loop that never yields.
+
+### How it compares
+
+Other tools are the better pick for some jobs. This table comes from each project's own documentation, read in December 2026. These projects change, so check their pages.
+
+| | Runs where | Pick it when | What to know |
+| --- | --- | --- | --- |
+| **Proofkit** | Lune | You want to test logic, plain or Roblox, with no build step | Roblox behaviour is stood in for, not real |
+| [LuneTest](https://github.com/AustinBarikdar/LuneTest) | Lune, Roblox Studio or Roblox's servers | You need the real engine for some tests, `RemoteFunction`, or fake DataStores | Needs Rojo, Lune and Wally. Its README calls it early (0.x) |
+| [Jest Lua](https://github.com/jsdotlua/jest-lua) | Inside Roblox | You want Jest's full feature set, including mocks and fake timers, inside the engine | Its README says it can't run under Lune yet |
+| [frktest](https://github.com/itsfrank/frktest) | Lune and other standalone runtimes | You want a small assertion and suite library | No command line or test discovery |
+| [TestEZ](https://github.com/Roblox/TestEZ) | Roblox, or Lemur in CI | You already have TestEZ tests | Archived on GitHub |
+
+## How it fits together
+
+```text
+  tests/**/*.spec.luau                    your code
+           |                                  |
+           v                                  v
+  +-------------------+          +--------------------------+
+  | runner            |          | source + modules         |
+  | finds, times and  |  <-----  | loads a file or function |
+  | reports each test |          | with your stand-ins      |
+  +---------+---------+          +--------------------------+
+            |
+            v
+   t: fixtures, fake clock, cleanup     optional: fake network, fake Instances
+```
+
+## Quickstart
+
+```bash
+git clone https://github.com/ChamarWilliams/proofkit.git
+lune run proofkit/install -- path/to/your/project
+cd path/to/your/project
+lune run test
+```
+
+You need Lune on your PATH, or in your project's `rokit.toml` / `aftman.toml`. Proofkit is tested with Lune 0.11.1 on Linux and Windows.
 
 The installer copies `src/` and `studio/` into `tools/proofkit/`, adds a `proofkit` alias to `.luaurc`, and creates `.lune/test.luau` and an example test if you have none. Run it again to update; it leaves your tests alone. A `.luaurc` with comments has to be edited by hand.
 
@@ -22,6 +84,18 @@ Proofkit is not published to Wally yet. Once it is, it takes two commands, becau
     lune run Packages/_Index/chamarwilliams_proofkit@0.5.0/proofkit/install -- .
 
 Studio code requires the package as usual and gets the live test runner.
+
+## What is in it
+
+| Part | Where | What it gives you |
+| --- | --- | --- |
+| Runner and command line | `src/runner.luau` | Discovery, filters, time limits, isolation, exit codes |
+| Tests and fixtures | `src/suite.luau`, `src/context.luau` | `test`, `test.each`, `test.random`, `t.name` setup |
+| Checks | `src/expect.luau` | `expect` with line numbers and table differences |
+| Roblox stand-ins | `src/source.luau`, `src/modules.luau`, `src/FakeInstance.luau`, `src/Signal.luau`, `src/Clock.luau` | Load game code outside Studio |
+| Multiplayer | `src/network.luau` | Optional fake server and players |
+| Inside Studio | `studio/LiveTests.luau` | Run tests against the running game |
+| Examples | `examples/plain`, `examples/shop`, `examples/network` | Working tests to copy |
 
 ## Add a test
 
@@ -191,7 +265,15 @@ print(LiveTests.run(folderOfTestModules, {
 
 Each ModuleScript returns `function(test) test("name", function(t) t.expect(ok, "why") end) end`. `t` also has `skip` and `waitFor`. It refuses to run outside Studio. It has only been tested with a stand-in for Studio, not in Studio itself.
 
-## Work on proofkit itself
+## Limits
+
+- Stand-ins are not the engine: no physics, rendering or input.
+- The fake network has no `RemoteFunction`, and there are no mocks or snapshots.
+- `modules` handles instance-style `require`, not string requires, inside a loaded file.
+- Studio live tests have only been tried against a stand-in for Studio.
+- Not published to Wally yet.
+
+## Work on Proofkit itself
 
     lune run test
 

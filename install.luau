@@ -112,12 +112,16 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - name: Install the project's Rokit tools
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           curl -sSfL -o rokit.zip https://github.com/rojo-rbx/rokit/releases/download/v1.2.0/rokit-1.2.0-linux-x86_64.zip
           unzip -o rokit.zip -d "$RUNNER_TEMP/rokit"
           rm rokit.zip
           "$RUNNER_TEMP/rokit/rokit" self-install
           echo "$HOME/.rokit/bin" >> "$GITHUB_PATH"
+          # Signed in, so GitHub's limit on anonymous downloads doesn't fail the run
+          "$HOME/.rokit/bin/rokit" authenticate github --token "$GH_TOKEN" --skip-verify
           "$HOME/.rokit/bin/rokit" install --no-trust-check
       - run: lune run test -- --isolate
 ]==]

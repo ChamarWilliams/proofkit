@@ -80,4 +80,6 @@ Each ModuleScript returns `function(test) test("name", function(t) t.expect(ok, 
 
 ## License
 
-None chosen yet. Until there is one, other people have no right to reuse this, so add a `LICENSE` file before sharing it.
+[MIT](LICENSE)
+
+The current work, named Proofkit, is in [pull request 1](../../pull/1) until it is merged.

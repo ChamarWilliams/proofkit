@@ -17,19 +17,32 @@ The installer copies `src/` and `studio/` into `tools/luautest/`, adds a `luaute
 Any file ending in `.spec.luau` under `tests/`, subfolders included:
 
 ```lua
-local luautest = require("@luautest")
-local expect = luautest.expect
+local expect = require("@luautest").expect
 
 return function(test)
-	test("a sword costs 5", function()
-		expect(5).toBe(5)
+	test.before(function(t) end) -- runs before and after each test in this file
+	test.after(function(t) end)
+
+	test("a thrown saber comes back", { timeout = 10 }, function(t)
+		t.cleanup(function() end) -- runs even if the test fails; last added runs first
+		expect(2 + 2).toBe(4)
+		expect(5).never.toBe(6)
+		expect(function()
+			error("must be positive")
+		end).toError("must be positive")
 	end)
 
-	test("trading", function(skip)
-		skip("not built yet")
+	test("trading", function(t)
+		t.skip("not built yet")
 	end)
 end
 ```
+
+A test runs after its whole file has loaded, in the order declared.
+
+## Checks
+
+`toBe`, `toEqual`, `toBeTruthy`, `toBeFalsy`, `toBeNil`, `toBeAtMost`, `toBeAtLeast`, `toBeNear(value, tolerance)`, `toContain(text)`, `toError(text?)`. Put `never` before any of them to turn it around. A value of the wrong type, such as `toContain` on nil, always fails.
 
 ## Run them
 
@@ -37,16 +50,20 @@ end
     lune run test -- -k sword          tests whose "file > name" contains "sword"
     lune run test -- -v                also list passing tests
     lune run test -- other/folder      a different folder
+    lune run test -- --timeout 10      time limit per test, in seconds (default 5)
+    lune run test -- --isolate         each spec file in its own process
 
 Exit code: 0 all passed, 1 something failed, 2 nothing ran.
+
+A test that waits too long is stopped and reported. A loop that never yields can't be stopped from inside Lune; `--isolate` kills its process, names it and lists the file's other tests as not run.
 
 ## What you can require
 
 | Name | What it does |
 |---|---|
-| `expect(x)` | `toBe`, `toEqual`, `toBeTruthy`, `toBeFalsy`, `toBeAtMost`, `toBeNear`, `toContain` |
+| `expect(x)` | The checks above |
 | `Clock.new()` | Fake `task` and `os`; time moves only on `clock:advance(seconds)` |
-| `Signal.new(clock?)` | Stand-in for a Roblox event that counts its connections |
+| `Signal.new(clock?)` | Stand-in for a Roblox event; calls listeners in the order they connected |
 | `FakeInstance.new(class, properties)` | Stand-in Instance: attributes, children, `Destroy`. Call `FakeInstance.reset()` between tests |
 | `source` | Run real game files, or single functions from them, with your own stand-ins |
 | `modules.new(services, registered, defaults?)` | Stand-ins for `game` and `require(a.b.Name)` inside a loaded file |

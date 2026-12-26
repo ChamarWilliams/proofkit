@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.2.0
+
+- Each test gets `t`, with `t.skip` and `t.cleanup`. Old `function(skip)` tests still work.
+- `test.before`, `test.after`, per-test `timeout`, `--timeout` and `--isolate`.
+- New checks `toError`, `toBeNil`, `toBeAtLeast`, and `never`. Failures show file and line, and `toEqual` lists what differs.
+- `Signal` calls listeners in connection order.
+
+Differences from before and from the plan:
+
+- Tests run after their file has loaded, not as each is declared, so `test.before` can come anywhere.
+- A listener disconnected while a signal is firing is no longer called by that fire.
+- A test that never yields but finishes after its limit fails too.
+
 ## 0.1.0
 
 - First standalone version, taken from the Atonement test suite.

@@ -1,7 +1,7 @@
 [package]
 name = "chamarwilliams/proofkit"
 description = "A pytest-like test suite for Luau projects, with Roblox fakes"
-version = "0.5.0"
+version = "0.6.0"
 registry = "https://github.com/UpliftGames/wally-index"
 realm = "shared"
 # Stops "wally publish" until publishing to Wally is decided

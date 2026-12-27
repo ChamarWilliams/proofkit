@@ -32,7 +32,7 @@ th,td { border:1px solid var(--line); padding:6px 10px; text-align:left; vertica
 <body>
 <div class="layout">
 <nav aria-label="Contents">
-<a href="#top"><b>Proofkit 0.5.0</b></a>
+<a href="#top"><b>Proofkit 0.6.0</b></a>
 <strong>Start</strong>
 <a href="#install">Installation</a>
 <a href="#first-test">Your first test</a>
@@ -68,7 +68,7 @@ th,td { border:1px solid var(--line); padding:6px 10px; text-align:left; vertica
 </nav>
 <main id="top">
 <h1>Proofkit documentation</h1>
-<p>Proofkit is a test suite for Luau that runs from the terminal with <a href="https://github.com/lune-org/lune">Lune</a>. It works for any Luau code. For Roblox code it adds stand-ins for time, events, instances and the network, so you can test game logic without opening Studio. This page covers version 0.5.0. Source: <a href="https://github.com/ChamarWilliams/proofkit">github.com/ChamarWilliams/proofkit</a> (MIT).</p>
+<p>Proofkit is a test suite for Luau that runs from the terminal with <a href="https://github.com/lune-org/lune">Lune</a>. It works for any Luau code. For Roblox code it adds stand-ins for time, events, instances and the network, so you can test game logic without opening Studio. This page covers version 0.6.0. Source: <a href="https://github.com/ChamarWilliams/proofkit">github.com/ChamarWilliams/proofkit</a> (MIT).</p>
 
 <h2 id="install">Installation</h2>
 <p>You need <a href="https://github.com/lune-org/lune">Lune</a> on your PATH, or listed in your project's <code>rokit.toml</code> or <code>aftman.toml</code>. Proofkit is tested with Lune 0.11.1 on Linux and Windows.</p>
@@ -86,7 +86,7 @@ lune run test</code></pre>
 <h3 id="wally">Wally (not published yet)</h3>
 <p>Proofkit is not on the Wally registry yet. Once it is, installing it will take two commands, because Wally's link files don't work under Lune:</p>
 <pre><code>wally install
-lune run Packages/_Index/chamarwilliams_proofkit@0.5.0/proofkit/install -- .</code></pre>
+lune run Packages/_Index/chamarwilliams_proofkit@0.6.0/proofkit/install -- .</code></pre>
 
 <h2 id="first-test">Your first test</h2>
 <p>Create a starter file:</p>
@@ -370,14 +370,14 @@ local FakeInstance, source, modules = proofkit.FakeInstance, proofkit.source, pr
 local network = require("@proofkit/network")</code></pre>
 <div class="table"><table>
 <tr><th>Field of <code>require("@proofkit")</code></th><th>What it is</th></tr>
-<tr><td><code>VERSION</code></td><td>String, <code>"0.5.0"</code></td></tr>
+<tr><td><code>VERSION</code></td><td>String, <code>"0.6.0"</code></td></tr>
 <tr><td><code>run(args?)</code></td><td>Runs the tests with <a href="#ref-cli">command-line arguments</a> (a list of strings) and returns the <a href="#ref-exit">exit code</a></td></tr>
 <tr><td><code>expect</code></td><td><a href="#ref-expect">Checks</a></td></tr>
 <tr><td><code>Clock</code>, <code>Signal</code>, <code>FakeInstance</code></td><td>Stand-ins for time, events and instances</td></tr>
 <tr><td><code>source</code>, <code>modules</code></td><td>Load real code with stand-ins</td></tr>
 </table></div>
 <p>The table is frozen. The network is separate and loads only when a spec requires <code>@proofkit/network</code>.</p>
-<pre data-body><code>expect(proofkit.VERSION).toBe("0.5.0")</code></pre>
+<pre data-body><code>expect(proofkit.VERSION).toBe("0.6.0")</code></pre>
 
 <h2 id="ref-test">Reference: test</h2>
 <p><code>test</code> is the argument of the function a spec file returns. All of these must be called while the file loads; calling one inside a running test is an error.</p>
@@ -577,10 +577,10 @@ expect(function() stubs.require(modules.pathTo("Gone")) end).toError('no stand-i
 </table></div>
 <div class="table"><table>
 <tr><th>Profile</th><th>ping</th><th>jitter</th><th>loss</th><th>Extra</th></tr>
-<tr><td><code>stable</code></td><td>40</td><td>4</td><td>0</td><td></td></tr>
-<tr><td><code>mobile</code></td><td>150</td><td>80</td><td>0.03</td><td></td></tr>
-<tr><td><code>spiky</code></td><td>60</td><td>10</td><td>0.005</td><td>+800 ms for 1 s every 20 s, starting with a spike</td></tr>
-<tr><td><code>volatile</code></td><td>80 to 400</td><td>40</td><td>0.02</td><td>Ping drifts by 150 ms per second; setting <code>ping</code> turns this off</td></tr>
+<tr><td><code>stable</code></td><td>50</td><td>6</td><td>0</td><td></td></tr>
+<tr><td><code>mobile</code></td><td>180</td><td>60</td><td>0.04</td><td></td></tr>
+<tr><td><code>spiky</code></td><td>70</td><td>16</td><td>0.01</td><td>+600 ms for 0.75 s every 15 s, starting with a spike</td></tr>
+<tr><td><code>volatile</code></td><td>90 to 350</td><td>30</td><td>0.025</td><td>Ping wanders, heading for a new value every 2 s; setting <code>ping</code> turns this off</td></tr>
 </table></div>
 <p>Errors: a player without a name, a duplicate name, an unknown setting or profile, or a bad value.</p>
 <h3 id="fn-net-player"><code>net:player(name)</code></h3>

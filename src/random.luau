@@ -1,109 +1,176 @@
 --!strict
--- Values for test.random, including the hostile ones a bad caller might send. From Keystone's testkit/Fuzz
+-- What a test.random body draws from: ordinary values, and the awkward ones that tend to break code
 
-local Rng = require("./rng")
+local rng = require("./rng")
 
-local SPECIAL_NUMBERS = { 0, -0, 1, -1, 0.5, 2 ^ 31, -2 ^ 31, 2 ^ 53, 1e308, -1e308, math.huge, -math.huge, 0 / 0 }
-local SPECIAL_STRINGS = { "", " ", "%", "%s+", "\0", "🙂", string.rep("A", 10000), "nil", "true", "__index" }
+local DEFAULT_LIMIT = 1e6
+local DEFAULT_LENGTH = 40
+local DEFAULT_DEPTH = 3
+local MOST_ENTRIES = 5
+
+local AWKWARD_NUMBERS: { number } = {
+	0,
+	-0,
+	0 / 0,
+	math.huge,
+	-math.huge,
+	-1,
+	1,
+	1 / 3,
+	-2.5,
+	1e-320,
+	2 ^ 24 + 1,
+	-(2 ^ 53),
+	2 ^ 63,
+	1.7976931348623157e308,
+}
+
+local AWKWARD_TEXTS: { string } = {
+	"",
+	"%",
+	"%d",
+	"\n",
+	"\t  ",
+	"a\0b",
+	"\255\254",
+	"é漢字",
+	"[",
+	"-1",
+	"nan",
+	"false",
+	"__call",
+	string.rep("x", 10000),
+}
+
+local function noop() end
 
 local random = {}
 
 function random.new(seed: number): any
-	local rng = Rng.stream(seed, "random")
-	local self = {}
+	local stream = rng.stream(seed, "values")
+	local api = {}
 
-	function self.int(_: any, min: number, max: number): number
-		return rng:int(min, max)
-	end
-
-	function self.number(_: any, min: number?, max: number?): number
-		return rng:range(min or -1e6, max or 1e6)
-	end
-
-	function self.chance(_: any, probability: number): boolean
-		return rng:chance(probability)
-	end
-
-	function self.pick(_: any, items: { any }): any
-		return rng:pick(items)
-	end
-
-	-- Any bytes, or a string known to break things
-	function self.text(_: any, maxLength: number?): string
-		if maxLength == nil and rng:chance(0.5) then
-			return rng:pick(SPECIAL_STRINGS)
+	local function bytes(length: number): string
+		local parts = table.create(length, "")
+		for index = 1, length do
+			parts[index] = string.char(stream:int(0, 255))
 		end
-		local chars: { string } = {}
-		for index = 1, rng:int(0, maxLength or 40) do
-			chars[index] = string.char(rng:int(0, 255))
-		end
-		return table.concat(chars)
+		return table.concat(parts)
 	end
 
-	function self.hostileNumber(_: any): number
-		if rng:chance(0.4) then
-			return rng:pick(SPECIAL_NUMBERS)
-		end
-		return rng:range(-1e6, 1e6)
+	function api.int(_: any, min: number, max: number): number
+		return stream:int(min, max)
 	end
 
-	-- Any value at all, nil included, with tables up to depth levels deep
-	function self.any(_: any, depth: number?): any
-		local remaining = depth or 3
-		local kind = rng:int(1, if remaining > 0 then 7 else 5)
-		if kind == 1 then
-			return nil
-		elseif kind == 2 then
-			return rng:chance(0.5)
-		elseif kind == 3 then
-			return self:hostileNumber()
-		elseif kind == 4 then
-			return self:text()
-		elseif kind == 5 then
-			return function() end
-		elseif kind == 6 then
-			local array = {}
-			for index = 1, rng:int(0, 6) do
-				array[index] = self:any(remaining - 1)
+	function api.number(_: any, min: number?, max: number?): number
+		return stream:range(min or -DEFAULT_LIMIT, max or DEFAULT_LIMIT)
+	end
+
+	function api.chance(_: any, probability: number): boolean
+		return stream:chance(probability)
+	end
+
+	function api.pick(_: any, items: { any }): any
+		return stream:pick(items)
+	end
+
+	function api.text(_: any, maxLength: number?): string
+		-- A caller who sets a length gets no surprises longer than it
+		if not maxLength and stream:chance(0.5) then
+			return stream:pick(AWKWARD_TEXTS)
+		end
+		return bytes(stream:int(0, maxLength or DEFAULT_LENGTH))
+	end
+
+	function api.hostileNumber(_: any): number
+		if stream:chance(0.5) then
+			return stream:pick(AWKWARD_NUMBERS)
+		end
+		return api.number(nil)
+	end
+
+	local anyValue: (depth: number) -> any
+
+	-- Half the tables are lists, sometimes with a hole, and half are keyed by text or numbers
+	local function anyTable(depth: number): { [any]: any }
+		local result: { [any]: any } = {}
+		local isList = stream:chance(0.5)
+		for index = 1, stream:int(0, MOST_ENTRIES) do
+			local key: any = index
+			if not isList then
+				key = if stream:chance(0.75) then api.text(nil) else api.hostileNumber(nil)
+			elseif stream:chance(0.1) then
+				key = index + MOST_ENTRIES
 			end
-			if rng:chance(0.2) then
-				array[rng:int(10, 20)] = true
-			end
-			return array
-		end
-		local map = {}
-		for _ = 1, rng:int(0, 6) do
-			local key: any = if rng:chance(0.7) then self:text() else self:hostileNumber()
+			-- NaN can't be a key
 			if key == key then
-				map[key] = self:any(remaining - 1)
+				result[key] = anyValue(depth - 1)
 			end
 		end
-		return map
+		return result
 	end
 
-	-- A damaged copy of a valid table: one field removed or replaced, or an unexpected one added
-	function self.mutate(_: any, valid: { [any]: any }): { [any]: any }
-		local copy: { [any]: any } = table.clone(valid)
-		local keys: { any } = {}
-		for key in copy do
-			table.insert(keys, key)
+	local makers: { (depth: number) -> any } = {
+		function()
+			return nil
+		end,
+		function()
+			return stream:chance(0.5)
+		end,
+		function()
+			return api.hostileNumber(nil)
+		end,
+		function()
+			return api.text(nil)
+		end,
+		function()
+			return noop
+		end,
+		-- Last, so that leaving it out stops the nesting
+		anyTable,
+	}
+
+	function anyValue(depth: number): any
+		local kinds = if depth > 0 then #makers else #makers - 1
+		return makers[stream:int(1, kinds)](depth)
+	end
+
+	function api.any(_: any, depth: number?): any
+		return anyValue(depth or DEFAULT_DEPTH)
+	end
+
+	function api.mutate(_: any, valid: { [any]: any }): { [any]: any }
+		local result = table.clone(valid)
+		-- Sorted, because the order pairs gives is not part of the seed
+		local fields: { any } = {}
+		for field in next, result do
+			table.insert(fields, field)
 		end
-		table.sort(keys, function(a, b)
-			return type(a) .. tostring(a) < type(b) .. tostring(b)
+		table.sort(fields, function(left, right)
+			if type(left) == type(right) then
+				return tostring(left) < tostring(right)
+			end
+			return type(left) < type(right)
 		end)
-		local action = rng:int(1, 3)
-		if action == 1 and #keys > 0 then
-			copy[rng:pick(keys)] = nil
-		elseif action == 2 and #keys > 0 then
-			local key = rng:pick(keys)
-			copy[key] = self:any(1)
+
+		local change = if #fields == 0 then "add" else stream:pick({ "remove", "replace", "add" })
+		if change == "add" then
+			result[`extra{stream:int(1, 9999)}`] = anyValue(1)
 		else
-			copy[`unexpected_{rng:int(1, 1000)}`] = self:any(1)
+			local field = stream:pick(fields)
+			local replacement = nil
+			if change == "replace" then
+				-- A replacement equal to the old value would damage nothing
+				repeat
+					replacement = anyValue(1)
+				until replacement ~= result[field]
+			end
+			result[field] = replacement
 		end
-		return copy
+		return result
 	end
 
-	return self
+	return api
 end
 
 return random

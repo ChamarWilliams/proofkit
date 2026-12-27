@@ -1,6 +1,9 @@
 # Changelog
 
-## Unreleased
+## 0.6.0
+
+- The seeded random numbers, `test.random`'s values and the fake network were rewritten. Seeds printed by older versions no longer replay the same values.
+- The four network profiles have new numbers.
 
 - Documentation page in `docs/`, with its examples run by the tests.
 - Fixed: `expect` hung on a table with a `__call` metamethod, such as `source.anything`.
@@ -17,7 +20,7 @@ Difference from the plan: the workflow downloads Rokit's own release instead of 
 
 ## 0.4.0
 
-- `t.network`, `test.random` and `--seed`, adapted from Keystone's testkit.
+- `t.network`, `test.random` and `--seed`.
 - `Clock:schedule(time, callback)`. The fake clock keeps its queue sorted.
 
 ## 0.3.0

@@ -51,9 +51,20 @@ return function(test)
 	end)
 
 	test.each("{value}: measured loss is close to the setting", PROFILES, { timeout = 30 }, function(t, profile)
-		local settings = { stable = 0, mobile = 0.03, spiky = 0.005, volatile = 0.02 }
+		local settings = { stable = 0, mobile = 0.04, spiky = 0.01, volatile = 0.025 }
 		local log = deliveries(t, profile, 20000, true)
 		expect(1 - #log / 20000).toBeNear(settings[profile], 0.01)
+	end)
+
+	-- Worked out from the published algorithms by another program, so every system must agree
+	test("a seed gives the same numbers everywhere", function(t)
+		local random = require("../../src/random").new(42)
+		local drawn = {}
+		for _ = 1, 6 do
+			table.insert(drawn, random:int(1, 1000))
+		end
+		expect(drawn).toEqual({ 435, 171, 562, 945, 603, 982 })
+		expect(require("../../src/rng").hash("proofkit")).toBe(3727832363)
 	end)
 
 	test("values are copied when sent, and instances are not", function(t)

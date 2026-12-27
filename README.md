@@ -83,7 +83,7 @@ Add `--github` to also write `.github/workflows/proofkit.yml`, which runs your t
 Proofkit is not published to Wally yet. Once it is, it takes two commands, because Wally's link files don't work under Lune:
 
     wally install
-    lune run Packages/_Index/chamarwilliams_proofkit@0.5.0/proofkit/install -- .
+    lune run Packages/_Index/chamarwilliams_proofkit@0.6.0/proofkit/install -- .
 
 Studio code requires the package as usual and gets the live test runner.
 

@@ -35,7 +35,7 @@ jobs:
           # Signed in, so GitHub's limit on anonymous downloads doesn't fail the run
           "$HOME/.rokit/bin/rokit" authenticate github --token "$GH_TOKEN" --skip-verify
           "$HOME/.rokit/bin/rokit" install --no-trust-check
-      - run: lune run test
+      - run: lune run test -- --timeout 30 # Windows runners start processes slowly
       - if: matrix.rokit == 'linux'
         run: stylua --check .
       - if: matrix.rokit == 'linux'

@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Proofkit documentation</title>
+<meta name="description" content="Install, use and look up every function of Proofkit, a Luau test suite that runs from the terminal.">
+<style>
+:root { --bg:#fff; --fg:#1c2128; --muted:#59636e; --line:#d8dee4; --code:#f5f7f9; --link:#0a66c2; }
+@media (prefers-color-scheme: dark) { :root { --bg:#0f1318; --fg:#dde3ea; --muted:#98a3af; --line:#2a323c; --code:#171d24; --link:#6cb6ff; } }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+a { color:var(--link); text-decoration:none; } a:hover { text-decoration:underline; }
+.layout { display:flex; max-width:1140px; margin:0 auto; }
+nav { width:250px; flex:none; position:sticky; top:0; height:100vh; overflow:auto; padding:24px 16px; border-right:1px solid var(--line); font-size:14px; }
+nav strong { display:block; margin:16px 0 4px; }
+nav a { display:block; padding:2px 0; color:var(--muted); }
+main { flex:1; min-width:0; padding:24px 40px 120px; }
+h1 { font-size:32px; margin:8px 0; }
+h2 { margin-top:56px; padding-top:16px; border-top:1px solid var(--line); }
+h3 { margin-top:32px; font-size:18px; }
+code { font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:.88em; background:var(--code); padding:1px 5px; border-radius:4px; }
+pre { background:var(--code); border:1px solid var(--line); border-radius:8px; padding:14px 16px; overflow-x:auto; line-height:1.5; tab-size:4; }
+pre code { background:none; padding:0; font-size:13.5px; }
+.table { overflow-x:auto; }
+table { border-collapse:collapse; width:100%; font-size:14.5px; }
+th,td { border:1px solid var(--line); padding:6px 10px; text-align:left; vertical-align:top; }
+.note { border-left:3px solid var(--link); padding:2px 14px; color:var(--muted); }
+@media (max-width:820px) { .layout { display:block; } nav { position:static; width:auto; height:auto; max-height:45vh; border-right:0; border-bottom:1px solid var(--line); } main { padding:16px 18px 80px; } }
+</style>
+</head>
+<body>
+<div class="layout">
+<nav aria-label="Contents">
+<a href="#top"><b>Proofkit 0.5.0</b></a>
+<strong>Start</strong>
+<a href="#install">Installation</a>
+<a href="#first-test">Your first test</a>
+<a href="#adopt">Add it to an existing project</a>
+<strong>Guides</strong>
+<a href="#writing">Writing tests</a>
+<a href="#fixtures">Setup and fixtures</a>
+<a href="#inputs">Many and random inputs</a>
+<a href="#time">Time and events</a>
+<a href="#game-code">Testing game code</a>
+<a href="#multiplayer">Multiplayer</a>
+<a href="#studio">Inside Studio</a>
+<a href="#ci">Continuous integration</a>
+<strong>Reference</strong>
+<a href="#ref-package">Package</a>
+<a href="#ref-test">test</a>
+<a href="#ref-t">The t object</a>
+<a href="#ref-expect">expect and matchers</a>
+<a href="#ref-clock">Clock</a>
+<a href="#ref-signal">Signal</a>
+<a href="#ref-instance">FakeInstance</a>
+<a href="#ref-source">source</a>
+<a href="#ref-modules">modules</a>
+<a href="#ref-network">network</a>
+<a href="#ref-random">random</a>
+<a href="#ref-live">LiveTests</a>
+<a href="#ref-cli">Command line</a>
+<a href="#ref-exit">Exit codes</a>
+<a href="#ref-installer">Installer</a>
+<strong>Help</strong>
+<a href="#limits">Limits</a>
+<a href="#troubleshooting">Troubleshooting</a>
+</nav>
+<main id="top">
+<h1>Proofkit documentation</h1>
+<p>Proofkit is a test suite for Luau that runs from the terminal with <a href="https://github.com/lune-org/lune">Lune</a>. It works for any Luau code. For Roblox code it adds stand-ins for time, events, instances and the network, so you can test game logic without opening Studio. This page covers version 0.5.0. Source: <a href="https://github.com/ChamarWilliams/proofkit">github.com/ChamarWilliams/proofkit</a> (MIT).</p>
+
+<h2 id="install">Installation</h2>
+<p>You need <a href="https://github.com/lune-org/lune">Lune</a> on your PATH, or listed in your project's <code>rokit.toml</code> or <code>aftman.toml</code>. Proofkit is tested with Lune 0.11.1 on Linux and Windows.</p>
+<pre><code>git clone https://github.com/ChamarWilliams/proofkit.git
+lune run proofkit/install -- path/to/your/project
+cd path/to/your/project
+lune run test</code></pre>
+<p>The installer adds these to your project. It never overwrites your tests.</p>
+<pre><code>your-project/
+  .luaurc                  gains a "proofkit" alias
+  .lune/test.luau          what "lune run test" runs
+  tools/proofkit/          Proofkit itself (src, studio, LICENSE)
+  tests/example.spec.luau  only if you had no tests folder</code></pre>
+<p>To update, pull the Proofkit repository and run the install command again. Commit <code>tools/proofkit</code> so that everyone on the project runs the same version.</p>
+<h3 id="wally">Wally (not published yet)</h3>
+<p>Proofkit is not on the Wally registry yet. Once it is, installing it will take two commands, because Wally's link files don't work under Lune:</p>
+<pre><code>wally install
+lune run Packages/_Index/chamarwilliams_proofkit@0.5.0/proofkit/install -- .</code></pre>
+
+<h2 id="first-test">Your first test</h2>
+<p>Create a starter file:</p>
+<pre><code>lune run test -- --new cart</code></pre>
+<p>Then put a module in <code>src/Cart.luau</code>. It is ordinary Luau:</p>
+<pre data-file="src/Cart.luau"><code>local Cart = {}
+
+function Cart.total(items)
+	local total = 0
+	for _, item in items do
+		total += item.price * item.count
+	end
+	return total
+end
+
+return Cart</code></pre>
+<p>Replace <code>tests/cart.spec.luau</code> with:</p>
+<pre data-spec="cart"><code>local expect = require("@proofkit").expect
+local Cart = require("../src/Cart")
+
+return function(test)
+	test("an empty cart costs nothing", function()
+		expect(Cart.total({})).toBe(0)
+	end)
+
+	test("price is multiplied by count", function()
+		expect(Cart.total({ { price = 5, count = 3 } })).toBe(15)
+	end)
+end</code></pre>
+<p>Run <code>lune run test</code>. When a check fails, the report names the test, the file and the line, and shows what was expected and what arrived.</p>
+
+<h2 id="adopt">Add it to an existing project</h2>
+<ol>
+<li><b>Install.</b> Run the installer on your project folder. If your <code>.luaurc</code> has comments, the installer stops without changing anything and prints the alias line to add by hand.</li>
+<li><b>Start with pure logic.</b> Modules that only compute (prices, inventories, cooldown maths) can be required directly, as above.</li>
+<li><b>Then load scripts that touch Roblox.</b> <a href="#game-code">Testing game code</a> shows how to give a real file stand-ins for <code>game</code> and <code>require</code> without restructuring it.</li>
+<li><b>Share setup.</b> Put helpers that several files need in <a href="#shared"><code>tests/shared.luau</code></a>.</li>
+<li><b>Run it on every push.</b> See <a href="#ci">Continuous integration</a>.</li>
+</ol>
+<p class="note">Coming from another framework: specs here are <code>return function(test)</code> files with flat tests. There are no <code>describe</code> blocks; the file name is the group.</p>
+
+<h2 id="writing">Writing tests</h2>
+<p>Every file ending in <code>.spec.luau</code> under <code>tests/</code> is found on its own, subfolders included. A spec file returns a function that receives <code>test</code>. The file loads completely first, then its tests run in the order declared.</p>
+<pre data-spec="writing"><code>local expect = require("@proofkit").expect
+
+return function(test)
+	test("loading a save", { timeout = 10 }, function(t)
+		t.cleanup(function() end) -- runs even if the test fails
+		expect(2 + 2).toBe(4)
+		expect(5).never.toBe(6)
+		expect(function()
+			error("save is corrupt")
+		end).toError("corrupt")
+	end)
+
+	test("cloud sync", function(t)
+		t.skip("not built yet")
+	end)
+end</code></pre>
+<p>A test fails when it raises an error or takes longer than its time limit (5 seconds by default). A test with no checks passes.</p>
+
+<h2 id="fixtures">Setup and fixtures</h2>
+<p>A fixture is a named piece of setup. A test gets it by using its name on <code>t</code>. It is built the first time that test uses it, and every test gets a fresh one.</p>
+<pre data-spec="fixtures"><code>local expect = require("@proofkit").expect
+
+return function(test)
+	local opened = 0
+
+	test.fixture("basket", function(t)
+		opened += 1
+		t.cleanup(function()
+			opened -= 1
+		end)
+		return {}
+	end)
+
+	test.fixture("fullBasket", function(t)
+		table.insert(t.basket, "apple")
+		return t.basket
+	end)
+
+	test.before(function() end) -- before every test in this file
+	test.after(function() end) -- after every test, pass or fail
+
+	test("a new basket is empty", function(t)
+		expect(#t.basket).toBe(0)
+	end)
+
+	test("fixtures can build on each other", function(t)
+		expect(t.fullBasket).toEqual({ "apple" })
+	end)
+end</code></pre>
+<p>The order for one test is: <code>before</code> hooks, the body, <code>after</code> hooks, then cleanups from last added to first. <code>after</code> hooks and cleanups still run when the test fails or times out.</p>
+<h3 id="shared">Shared setup</h3>
+<p><code>tests/shared.luau</code> applies to every spec file. It may declare fixtures, <code>before</code> and <code>after</code>, but not tests. It is loaded fresh for each file, and a file's own fixture wins over a shared one with the same name.</p>
+<pre data-file="tests/shared.luau"><code>return function(test)
+	test.fixture("player", function()
+		return { name = "Alex", coins = 100 }
+	end)
+end</code></pre>
+<pre data-spec="shared-user"><code>local expect = require("@proofkit").expect
+
+return function(test)
+	test("uses the shared player", function(t)
+		expect(t.player.coins).toBe(100)
+	end)
+end</code></pre>
+
+<h2 id="inputs">Many and random inputs</h2>
+<h3>One test over a list of cases</h3>
+<pre data-spec="each"><code>local expect = require("@proofkit").expect
+
+return function(test)
+	test.each("{count} apples cost at most {limit}", {
+		{ count = 1, limit = 5 },
+		{ count = 10, limit = 45 },
+	}, function(t, case)
+		expect(case.count * 4).toBeAtMost(case.limit)
+	end)
+
+	test.each("{value} is even", { 2, 4, 6 }, function(t, value)
+		expect(value % 2).toBe(0)
+	end)
+end</code></pre>
+<p>Each case is reported as its own test.</p>
+<h3>Random input</h3>
+<pre data-spec="random-guide"><code>local expect = require("@proofkit").expect
+
+local function clampHealth(value)
+	if type(value) ~= "number" or value ~= value then
+		return 0
+	end
+	return math.clamp(value, 0, 100)
+end
+
+return function(test)
+	test.random("health stays in range", { runs = 200 }, function(t, random)
+		local health = clampHealth(random:any())
+		expect(health).toBeAtLeast(0)
+		expect(health).toBeAtMost(100)
+	end)
+end</code></pre>
+<p>The seed comes from the test's name, so every run draws the same values. A failure prints the run number and seed; <code>lune run test -- --seed &lt;n&gt;</code> replays it.</p>
+
+<h2 id="time">Time and events</h2>
+<p><code>t.clock</code> is a fake clock that only moves when you advance it, so a ten-minute cooldown is tested instantly. Your code has to take its <code>task</code> and <code>os</code> from somewhere you control: pass them in, or load the file with <a href="#ref-source"><code>source</code></a> and give <code>t.clock.task</code> and <code>t.clock.os</code> as stand-ins.</p>
+<pre data-spec="time"><code>local proofkit = require("@proofkit")
+local expect = proofkit.expect
+
+local function cooldown(task, seconds)
+	local ability = { ready = true }
+	function ability.use()
+		ability.ready = false
+		task.delay(seconds, function()
+			ability.ready = true
+		end)
+	end
+	return ability
+end
+
+return function(test)
+	test("the ability comes back after its cooldown", function(t)
+		local ability = cooldown(t.clock.task, 600)
+		ability.use()
+		t.clock:advance(599)
+		expect(ability.ready).toBe(false)
+		t.clock:advance(1)
+		expect(ability.ready).toBe(true)
+	end)
+end</code></pre>
+
+<h2 id="game-code">Testing game code</h2>
+<p>Suppose a server script uses Roblox services and instance-style <code>require</code>:</p>
+<pre data-file="src/Store.luau"><code>local Players = game:GetService("Players")
+local Prices = require(game:GetService("ReplicatedStorage").Modules.Prices)
+
+local Store = {}
+
+local function canAfford(coins, item)
+	return coins >= Prices[item]
+end
+
+function Store.buy(player, item)
+	if not canAfford(player.coins, item) then
+		return false
+	end
+	player.coins -= Prices[item]
+	return true
+end
+
+function Store.online()
+	return #Players:GetPlayers()
+end
+
+return Store</code></pre>
+<p><code>modules.new</code> supplies <code>game</code> and <code>require</code>, and <code>source.module</code> runs the file with them. The file is not edited.</p>
+<pre data-spec="game-code"><code>local proofkit = require("@proofkit")
+local expect, source, modules = proofkit.expect, proofkit.source, proofkit.modules
+
+local function loadStore(players)
+	local stubs = modules.new(
+		{ Players = { GetPlayers = function() return players end } },
+		{ Prices = { apple = 5 } }
+	)
+	return source.module("src/Store.luau", stubs)
+end
+
+return function(test)
+	test("buying takes coins", function()
+		local Store = loadStore({})
+		local player = { coins = 12 }
+		expect(Store.buy(player, "apple")).toBe(true)
+		expect(player.coins).toBe(7)
+	end)
+
+	test("counts who is online", function()
+		expect(loadStore({ "a", "b" }).online()).toBe(2)
+	end)
+
+	test("one function on its own", function()
+		local code = source.functionText("src/Store.luau", "canAfford")
+		local canAfford = source.run(code .. "return canAfford", "canAfford", { Prices = { apple = 5 } })
+		expect(canAfford(4, "apple")).toBe(false)
+	end)
+end</code></pre>
+<p>Paths given to <code>source</code> are relative to the folder you run the tests from, which is normally your project's root. <code>modules</code> matches a <code>require</code> by the last name in the path, so it suits instance requires, not string requires.</p>
+
+<h2 id="multiplayer">Multiplayer</h2>
+<p>An optional module for code that talks over the network. <code>network.new</code> gives a pretend server and players whose remotes are delivered on <code>t.clock</code>, with each player's own lag, jitter and packet loss.</p>
+<pre data-spec="multiplayer"><code>local expect = require("@proofkit").expect
+local network = require("@proofkit/network")
+
+return function(test)
+	test("the server answers a slow player", function(t)
+		local net = network.new(t, { { name = "Alex", ping = 200 } })
+		local alex = net:player("Alex")
+		local chat = net:server("Chat")
+		local heard
+
+		chat.OnServerEvent:Connect(function(player, text)
+			chat:FireClient(player, "got " .. text)
+		end)
+		alex:remote("Chat").OnClientEvent:Connect(function(text)
+			heard = text
+		end)
+
+		alex:remote("Chat"):FireServer("hi")
+		t.clock:advance(0.15)
+		expect(heard).toBeNil() -- the round trip takes 0.2 seconds
+		t.clock:advance(0.1)
+		expect(heard).toBe("got hi")
+	end)
+end</code></pre>
+
+<h2 id="studio">Inside Studio</h2>
+<p><code>studio/LiveTests.luau</code> runs tests against the running game, for what stand-ins can't show. Sync <code>tools/proofkit/studio</code> into your place (with Rojo, for example), then call it from the command bar or the server console:</p>
+<pre><code>local LiveTests = require(path.to.LiveTests)
+print(LiveTests.run(folderOfTestModules, {
+	filter = "shop",
+	setup = function(t, onCleanup)
+		t.openShop = function() ... end -- your game's helpers
+	end,
+}))</code></pre>
+<p>Each ModuleScript in the folder returns:</p>
+<pre><code>return function(test)
+	test("the shop opens", function(t)
+		t.expect(workspace:FindFirstChild("Shop") ~= nil, "no Shop in workspace")
+	end)
+end</code></pre>
+<p class="note">Live tests have only been tried against a stand-in for Studio, not in Studio itself.</p>
+
+<h2 id="ci">Continuous integration</h2>
+<pre><code>lune run proofkit/install -- path/to/your/project --github</code></pre>
+<p>This also writes <code>.github/workflows/proofkit.yml</code>, which runs <code>lune run test -- --isolate</code> on every push and pull request, using the Lune version in your project's <code>rokit.toml</code>. It never overwrites an existing file. On GitHub Actions, each failure is also marked on the line it came from. On any other CI service, run the same command and use the <a href="#ref-exit">exit code</a>.</p>
+
+<h2 id="ref-package">Reference: package</h2>
+<p>In the reference, a block marked as an example is the body of a test, with these names already set:</p>
+<pre><code>local proofkit = require("@proofkit")
+local expect, Clock, Signal = proofkit.expect, proofkit.Clock, proofkit.Signal
+local FakeInstance, source, modules = proofkit.FakeInstance, proofkit.source, proofkit.modules
+local network = require("@proofkit/network")</code></pre>
+<div class="table"><table>
+<tr><th>Field of <code>require("@proofkit")</code></th><th>What it is</th></tr>
+<tr><td><code>VERSION</code></td><td>String, <code>"0.5.0"</code></td></tr>
+<tr><td><code>run(args?)</code></td><td>Runs the tests with <a href="#ref-cli">command-line arguments</a> (a list of strings) and returns the <a href="#ref-exit">exit code</a></td></tr>
+<tr><td><code>expect</code></td><td><a href="#ref-expect">Checks</a></td></tr>
+<tr><td><code>Clock</code>, <code>Signal</code>, <code>FakeInstance</code></td><td>Stand-ins for time, events and instances</td></tr>
+<tr><td><code>source</code>, <code>modules</code></td><td>Load real code with stand-ins</td></tr>
+</table></div>
+<p>The table is frozen. The network is separate and loads only when a spec requires <code>@proofkit/network</code>.</p>
+<pre data-body><code>expect(proofkit.VERSION).toBe("0.5.0")</code></pre>
+
+<h2 id="ref-test">Reference: test</h2>
+<p><code>test</code> is the argument of the function a spec file returns. All of these must be called while the file loads; calling one inside a running test is an error.</p>
+<h3 id="fn-test"><code>test(name, [options], body)</code></h3>
+<p>Declares a test. <code>name</code> is a string. <code>options.timeout</code> is the time limit in seconds. <code>body(t)</code> receives <a href="#ref-t">t</a>. Returns nothing.</p>
+<h3 id="fn-before"><code>test.before(fn)</code> and <code>test.after(fn)</code></h3>
+<p>Run <code>fn(t)</code> before or after every test in the file (or every test, from <code>tests/shared.luau</code>). A failing <code>after</code> hook is reported as <code>in test.after:</code>.</p>
+<h3 id="fn-fixture"><code>test.fixture(name, build)</code></h3>
+<p>Registers <code>build(t)</code>; its return value appears as <code>t[name]</code>, built on first use, once per test. It can't yield. Errors: a duplicate name; a reserved name (<code>skip</code>, <code>cleanup</code>, <code>clock</code>, <code>_run</code>); fixtures that need each other in a circle. Reading an unknown name from <code>t</code> errors and lists the known fixtures.</p>
+<h3 id="fn-each"><code>test.each(template, cases, [options], body)</code></h3>
+<p>Declares one test per case and calls <code>body(t, case)</code>. In <code>template</code>, <code>{key}</code> is replaced by that field of a table case, and <code>{value}</code> by a plain case. Repeated names get <code> #2</code>. An empty list is an error.</p>
+<h3 id="fn-random"><code>test.random(name, [options], body)</code></h3>
+<p>Calls <code>body(t, random)</code> many times with a <a href="#ref-random">random source</a>. <code>options.runs</code> defaults to 100. <code>options.timeout</code> covers all the runs together. A failure ends with <code>on run R of N, seed S (replay with --seed S)</code>.</p>
+<pre data-suite><code>test.before(function(t) end)
+test.after(function(t) end)
+test.fixture("answer", function() return 42 end)
+test("plain", function(t) expect(t.answer).toBe(42) end)
+test("slow one", { timeout = 20 }, function() end)
+test.each("{value} is positive", { 1, 2 }, function(t, n) expect(n).toBeAtLeast(1) end)
+test.random("chance is a boolean", { runs = 10 }, function(t, random)
+	expect(type(random:chance(0.5))).toBe("boolean")
+end)</code></pre>
+
+<h2 id="ref-t">Reference: the t object</h2>
+<p>Each test, hook and fixture receives the same <code>t</code> for that test.</p>
+<div class="table"><table>
+<tr><th>Member</th><th>Behaviour</th></tr>
+<tr><td id="fn-skip"><code>t.skip(reason?)</code></td><td>Stops the test and counts it as skipped. Calling <code>t("reason")</code> does the same</td></tr>
+<tr><td id="fn-cleanup"><code>t.cleanup(fn)</code></td><td>Runs <code>fn</code> after the test, pass or fail; last added runs first. Errors if <code>fn</code> is not a function</td></tr>
+<tr><td id="fn-tclock"><code>t.clock</code></td><td>A fresh <a href="#ref-clock">Clock</a> for this test</td></tr>
+<tr><td><code>t.&lt;name&gt;</code></td><td>The <a href="#fn-fixture">fixture</a> called <code>name</code></td></tr>
+</table></div>
+<pre data-body><code>local closed = false
+t.cleanup(function() closed = true end)
+expect(closed).toBe(false)
+expect(t.clock.Now).toBe(100)</code></pre>
+
+<h2 id="ref-expect">Reference: expect and matchers</h2>
+<h3 id="fn-expect"><code>expect(value)</code></h3>
+<p>Returns the matchers for <code>value</code>. Each is called with a dot. <code>expect(value).never</code> has the same matchers, inverted. A failed check raises an error that starts with the file and line.</p>
+<div class="table"><table>
+<tr><th>Matcher</th><th>Passes when</th></tr>
+<tr><td id="m-toBe"><code>toBe(wanted)</code></td><td><code>value == wanted</code></td></tr>
+<tr><td id="m-toEqual"><code>toEqual(wanted)</code></td><td>Equal all the way down. A failure lists up to 5 differences, such as <code>.item.price: expected 100, got 90</code>. Tables that contain themselves are safe</td></tr>
+<tr><td id="m-toBeTruthy"><code>toBeTruthy()</code></td><td>Not <code>nil</code> or <code>false</code></td></tr>
+<tr><td id="m-toBeFalsy"><code>toBeFalsy()</code></td><td><code>nil</code> or <code>false</code></td></tr>
+<tr><td id="m-toBeNil"><code>toBeNil()</code></td><td><code>nil</code></td></tr>
+<tr><td id="m-toBeAtMost"><code>toBeAtMost(limit)</code></td><td><code>value &lt;= limit</code></td></tr>
+<tr><td id="m-toBeAtLeast"><code>toBeAtLeast(limit)</code></td><td><code>value &gt;= limit</code></td></tr>
+<tr><td id="m-toBeNear"><code>toBeNear(wanted, tolerance)</code></td><td>Within <code>tolerance</code> of <code>wanted</code></td></tr>
+<tr><td id="m-toContain"><code>toContain(text)</code></td><td>The string <code>value</code> contains <code>text</code>, matched as plain text. Strings only</td></tr>
+<tr><td id="m-toError"><code>toError(text?)</code></td><td>Calling the function <code>value</code> raises an error, containing <code>text</code> if given</td></tr>
+</table></div>
+<p>A value of the wrong type, such as <code>toContain</code> on <code>nil</code> or <code>toBeNear</code> on a string, fails with or without <code>never</code>.</p>
+<h3 id="fn-isFailure"><code>expect.isFailure(message)</code></h3>
+<p>Returns <code>true</code> if that exact error message came from a failed check.</p>
+<pre data-body><code>expect(1).toBe(1)
+expect({ a = { 1 } }).toEqual({ a = { 1 } })
+expect(0).toBeTruthy()
+expect(false).toBeFalsy()
+expect(nil).toBeNil()
+expect(3).toBeAtMost(3)
+expect(3).toBeAtLeast(3)
+expect(0.1 + 0.2).toBeNear(0.3, 1e-9)
+expect("a.b").toContain(".")
+expect(function() error("boom") end).toError("boom")
+expect(1).never.toBe(2)
+
+local ok, message = pcall(function() expect(1).toBe(2) end)
+expect(ok).toBe(false)
+expect(expect.isFailure(message)).toBe(true)</code></pre>
+
+<h2 id="ref-clock">Reference: Clock</h2>
+<h3 id="fn-clock-new"><code>Clock.new(startTime?)</code></h3>
+<p>Returns a clock whose time starts at <code>startTime</code> (default 100).</p>
+<div class="table"><table>
+<tr><th>Member</th><th>Behaviour</th></tr>
+<tr><td><code>clock.Now</code></td><td>Current time in seconds</td></tr>
+<tr><td id="fn-advance"><code>clock:advance(seconds)</code></td><td>Moves time forward, running everything due, in order. Errors from that code are raised here. Errors after 100000 steps, which means something waits 0 seconds in a loop</td></tr>
+<tr><td id="fn-schedule"><code>clock:schedule(at, callback, ...)</code></td><td>Runs <code>callback(...)</code> at the absolute time <code>at</code> (or now, if that has passed)</td></tr>
+<tr><td id="fn-task"><code>clock.task</code></td><td><code>wait(seconds?)</code> returns the time waited; <code>spawn(fn or thread, ...)</code> runs at once; <code>delay(seconds, fn, ...)</code> and <code>defer(fn, ...)</code> run during a later <code>advance</code>; all three return the thread; <code>cancel(thread)</code> drops a waiting one</td></tr>
+<tr><td id="fn-os"><code>clock.os</code></td><td><code>clock()</code> returns <code>Now</code>; <code>time()</code> returns it rounded down</td></tr>
+</table></div>
+<pre data-body><code>local clock = Clock.new(0)
+local ran = {}
+clock.task.defer(function() table.insert(ran, "deferred") end)
+clock.task.delay(2, function() table.insert(ran, "delayed") end)
+local dropped = clock.task.delay(1, function() table.insert(ran, "never") end)
+clock.task.cancel(dropped)
+clock.task.spawn(function()
+	expect(clock.task.wait(1)).toBe(1)
+	table.insert(ran, "woke")
+end)
+clock:schedule(3, function() table.insert(ran, "scheduled") end)
+clock:advance(3)
+expect(ran).toEqual({ "deferred", "woke", "delayed", "scheduled" })
+expect(clock.os.clock()).toBe(3)
+expect(clock.os.time()).toBe(3)</code></pre>
+
+<h2 id="ref-signal">Reference: Signal</h2>
+<h3 id="fn-signal-new"><code>Signal.new(clock?)</code></h3>
+<p>A stand-in for a Roblox event. With a clock, each listener runs through <code>clock.task.spawn</code>, so it may wait.</p>
+<div class="table"><table>
+<tr><th>Member</th><th>Behaviour</th></tr>
+<tr><td id="fn-connect"><code>:Connect(callback)</code></td><td>Returns a connection with <code>Connected</code> and <code>Disconnect()</code></td></tr>
+<tr><td id="fn-fire"><code>:Fire(...)</code></td><td>Calls listeners in the order they connected. One disconnected during the fire is skipped</td></tr>
+<tr><td><code>Count</code></td><td>Number of live connections, useful for finding leaks</td></tr>
+</table></div>
+<pre data-body><code>local joined = Signal.new()
+local names = {}
+local connection = joined:Connect(function(name) table.insert(names, name) end)
+joined:Fire("Alex")
+connection.Disconnect()
+joined:Fire("Sam")
+expect(names).toEqual({ "Alex" })
+expect(joined.Count).toBe(0)
+expect(connection.Connected).toBe(false)</code></pre>
+
+<h2 id="ref-instance">Reference: FakeInstance</h2>
+<h3 id="fn-instance-new"><code>FakeInstance.new(className, properties?)</code></h3>
+<p>Returns a stand-in Instance. <code>properties</code> sets any fields, including <code>Name</code> (defaults to the class name) and <code>Parent</code>. It has <code>Destroying</code>, <code>Triggered</code> and <code>OnServerEvent</code> signals. Reading a field that isn't set looks for a child with that name.</p>
+<div class="table"><table>
+<tr><th>Method</th><th>Behaviour</th></tr>
+<tr><td><code>:IsA(className)</code></td><td>Exact class, except that a <code>Part</code> is also a <code>BasePart</code></td></tr>
+<tr><td><code>:GetAttribute(name)</code>, <code>:SetAttribute(name, value)</code></td><td>Attributes. Setting one fires no event</td></tr>
+<tr><td><code>:GetChildren()</code></td><td>Instances whose <code>Parent</code> is this one</td></tr>
+<tr><td><code>:FindFirstChild(name)</code>, <code>:FindFirstChildOfClass(className)</code></td><td>The first match, or <code>nil</code></td></tr>
+<tr><td><code>:WaitForChild(name)</code></td><td>Never waits: errors if the child is missing</td></tr>
+<tr><td><code>:Destroy()</code></td><td>Fires <code>Destroying</code>, destroys children, clears <code>Parent</code>, sets <code>IsDestroyed</code></td></tr>
+</table></div>
+<h3 id="fn-instance-reset"><code>FakeInstance.reset()</code>, <code>FakeInstance.typeof(value)</code>, <code>FakeInstance.all</code></h3>
+<p><code>reset()</code> forgets every instance made so far; call it in <code>test.before</code> so one test can't affect the next. <code>typeof</code> returns <code>"Instance"</code> for a fake one and the usual answer otherwise; pass it as the <code>typeof</code> stand-in. <code>all</code> is the list of instances made since the last reset.</p>
+<pre data-body><code>FakeInstance.reset()
+local folder = FakeInstance.new("Folder", { Name = "Inventory" })
+local part = FakeInstance.new("Part", { Name = "Apple", Parent = folder })
+part:SetAttribute("Price", 5)
+expect(folder.Apple).toBe(part)
+expect(folder:FindFirstChildOfClass("Part")).toBe(part)
+expect(folder:WaitForChild("Apple"):GetAttribute("Price")).toBe(5)
+expect(part:IsA("BasePart")).toBe(true)
+expect(FakeInstance.typeof(part)).toBe("Instance")
+expect(#FakeInstance.all).toBe(2)
+folder:Destroy()
+expect(part.IsDestroyed).toBe(true)</code></pre>
+
+<h2 id="ref-source">Reference: source</h2>
+<p><code>stubs</code> is a table of the globals the loaded code should see. Standard Luau globals stay available. <code>print</code> and <code>warn</code> do nothing unless you supply them.</p>
+<div class="table"><table>
+<tr><th>Function</th><th>Returns</th><th>Errors when</th></tr>
+<tr><td id="fn-read"><code>source.read(path)</code></td><td>The file's text, with Windows line endings normalised</td><td>The file can't be read</td></tr>
+<tr><td id="fn-readAll"><code>source.readAll(folder)</code></td><td>The text of every file in a folder, joined. Not recursive, so the folder must hold only files</td><td>The folder can't be read</td></tr>
+<tr><td id="fn-run"><code>source.run(code, name, stubs)</code></td><td>What the code returns. <code>name</code> appears in error messages</td><td>The code doesn't compile or raises</td></tr>
+<tr><td id="fn-module"><code>source.module(path, stubs)</code></td><td>What the file returns</td><td>As above</td></tr>
+<tr><td id="fn-between"><code>source.between(path, first, last)</code></td><td>The text from <code>first</code> up to, not including, <code>last</code></td><td>Either piece of text is no longer in the file</td></tr>
+<tr><td id="fn-functionText"><code>source.functionText(path, name)</code></td><td>One function's text, found by its indentation. <code>name</code> may be dotted, such as <code>Store.buy</code>. Expects tab indentation</td><td>The function or its end can't be found</td></tr>
+<tr><td id="fn-fillGaps"><code>source.fillGaps(code, stubs)</code></td><td>Nothing: adds to <code>stubs</code> a harmless value for every word in <code>code</code> that isn't there yet</td><td></td></tr>
+<tr><td id="fn-anything"><code>source.anything</code></td><td>A value that answers any index or call with itself</td><td></td></tr>
+</table></div>
+<pre data-body><code>expect(source.read("src/Store.luau")).toContain("function Store.buy")
+expect(source.readAll("src")).toContain("Cart.total")
+expect(source.run("return price * 2", "double", { price = 4 })).toBe(8)
+expect(source.module("src/Cart.luau", {}).total({})).toBe(0)
+
+local piece = source.between("src/Store.luau", "local function canAfford", "function Store.buy")
+expect(piece).toContain("Prices[item]")
+
+local text = source.functionText("src/Store.luau", "Store.buy")
+expect(text).toContain("return true")
+
+local stubs = {}
+source.fillGaps("workspace.Door:Open()", stubs)
+source.run("workspace.Door:Open()", "door", stubs) -- does nothing, and no error
+expect(source.anything.any.thing()).toBe(source.anything)</code></pre>
+
+<h2 id="ref-modules">Reference: modules</h2>
+<h3 id="fn-modules-new"><code>modules.new(services, registered, defaults?)</code></h3>
+<p>Returns <code>{ game, require }</code> to pass as stubs. <code>game:GetService(name)</code> returns <code>services[name]</code>, or a path that can be indexed further. <code>require(path)</code> returns <code>registered[lastName]</code>, falling back to <code>defaults[lastName]</code>, and errors with <code>This test has no stand-in for the module "X"</code>. The tables are read at require time, so you can add to them afterwards.</p>
+<h3 id="fn-pathTo"><code>modules.pathTo(name)</code></h3>
+<p>Returns a pretend instance path ending in <code>name</code>.</p>
+<pre data-body><code>local registered = {}
+local stubs = modules.new({}, registered, { Log = "quiet" })
+registered.Prices = { apple = 5 }
+expect(stubs.require(stubs.game:GetService("ReplicatedStorage").Modules.Prices).apple).toBe(5)
+expect(stubs.require(modules.pathTo("Log"))).toBe("quiet")
+expect(function() stubs.require(modules.pathTo("Gone")) end).toError('no stand-in for the module "Gone"')</code></pre>
+
+<h2 id="ref-network">Reference: network</h2>
+<h3 id="fn-network-new"><code>network.new(t, players)</code></h3>
+<p><code>t</code> is the current test's <code>t</code>. <code>players</code> is a list of tables:</p>
+<div class="table"><table>
+<tr><th>Setting</th><th>Meaning</th></tr>
+<tr><td><code>name</code></td><td>Required and unique</td></tr>
+<tr><td><code>ping</code></td><td>Round trip in milliseconds; each direction gets half. Default 0</td></tr>
+<tr><td><code>jitter</code></td><td>Variation in milliseconds. Default 0</td></tr>
+<tr><td><code>loss</code></td><td>Chance of losing a packet, 0 to 1. Default 0</td></tr>
+<tr><td><code>profile</code></td><td>One of the presets below; other settings override it</td></tr>
+</table></div>
+<div class="table"><table>
+<tr><th>Profile</th><th>ping</th><th>jitter</th><th>loss</th><th>Extra</th></tr>
+<tr><td><code>stable</code></td><td>40</td><td>4</td><td>0</td><td></td></tr>
+<tr><td><code>mobile</code></td><td>150</td><td>80</td><td>0.03</td><td></td></tr>
+<tr><td><code>spiky</code></td><td>60</td><td>10</td><td>0.005</td><td>+800 ms for 1 s every 20 s, starting with a spike</td></tr>
+<tr><td><code>volatile</code></td><td>80 to 400</td><td>40</td><td>0.02</td><td>Ping drifts by 150 ms per second; setting <code>ping</code> turns this off</td></tr>
+</table></div>
+<p>Errors: a player without a name, a duplicate name, an unknown setting or profile, or a bad value.</p>
+<h3 id="fn-net-player"><code>net:player(name)</code></h3>
+<p>Returns a fake <code>Player</code> instance with <code>Name</code> and <code>UserId</code>. <code>:remote(name)</code> gives that player's side of a remote, with <code>FireServer(...)</code> and <code>OnClientEvent</code>. <code>:leave()</code> stops all their traffic. Errors for an unknown name.</p>
+<h3 id="fn-net-server"><code>net:server(name, options?)</code></h3>
+<p>Returns the server side of a remote: <code>OnServerEvent</code> (listeners get the player first), <code>FireClient(player, ...)</code> and <code>FireAllClients(...)</code>. <code>options.unreliable = true</code> lets packets be dropped or arrive out of order.</p>
+<p><b>Delivery.</b> Reliable remotes keep their order, and a lost packet arrives a round trip late. Values are copied when sent, without functions or metatables; fake instances pass by reference. An event with no listener when it arrives is dropped, unlike Roblox, which queues it. When a test that used the network fails, it prints the seed to replay it.</p>
+<pre data-body><code>local net = network.new(t, {
+	{ name = "Alex", profile = "stable" },
+	{ name = "Sam", ping = 100 },
+})
+local got = {}
+for _, name in { "Alex", "Sam" } do
+	net:player(name):remote("News").OnClientEvent:Connect(function(text)
+		got[name] = text
+	end)
+end
+net:server("News"):FireAllClients("open")
+net:server("Aim", { unreliable = true })
+net:player("Sam"):leave()
+t.clock:advance(1)
+expect(got).toEqual({ Alex = "open" })
+expect(net:player("Alex").UserId).toBe(1)</code></pre>
+
+<h2 id="ref-random">Reference: random</h2>
+<p>The second argument of a <a href="#fn-random"><code>test.random</code></a> body. Call its functions with a colon.</p>
+<div class="table"><table>
+<tr><th>Function</th><th>Returns</th></tr>
+<tr><td><code>random:int(min, max)</code></td><td>A whole number from <code>min</code> to <code>max</code></td></tr>
+<tr><td><code>random:number(min?, max?)</code></td><td>A number in the range (default -1e6 to 1e6)</td></tr>
+<tr><td><code>random:chance(p)</code></td><td><code>true</code> with probability <code>p</code></td></tr>
+<tr><td><code>random:pick(items)</code></td><td>One item from the list</td></tr>
+<tr><td><code>random:text(maxLength?)</code></td><td>Random bytes, up to <code>maxLength</code> (default 40). Without a length, half the results are known troublemakers such as <code>""</code>, <code>"%"</code> or a 10000-character string</td></tr>
+<tr><td><code>random:hostileNumber()</code></td><td>Often <code>0</code>, <code>-0</code>, huge values, <code>math.huge</code> or NaN</td></tr>
+<tr><td><code>random:any(depth?)</code></td><td>Any value, including <code>nil</code>, functions and nested tables (default depth 3)</td></tr>
+<tr><td><code>random:mutate(valid)</code></td><td>A copy of the table with one field removed, replaced or added</td></tr>
+</table></div>
+<pre data-suite><code>test.random("values are in range", { runs = 50 }, function(t, random)
+	expect(random:int(1, 3)).toBeAtMost(3)
+	expect(random:number(0, 1)).toBeAtLeast(0)
+	expect(type(random:chance(0.5))).toBe("boolean")
+	expect(random:pick({ "a", "a" })).toBe("a")
+	expect(#random:text(5)).toBeAtMost(5)
+	expect(type(random:hostileNumber())).toBe("number")
+	random:any(2)
+	expect(type(random:mutate({ price = 5 }))).toBe("table")
+end)</code></pre>
+
+<h2 id="ref-live">Reference: LiveTests</h2>
+<h3 id="fn-live-run"><code>LiveTests.run(folder, options?)</code></h3>
+<p>Runs the tests of every ModuleScript in <code>folder</code>, sorted by name, and returns the report as a string. <code>options.filter</code> keeps tests whose "module &gt; name" contains it, ignoring case. <code>options.setup(t, onCleanup)</code> runs before each test. It returns a message instead of running outside Studio, or while a run is already going.</p>
+<div class="table"><table>
+<tr><th>Member of <code>t</code></th><th>Behaviour</th></tr>
+<tr><td><code>t.expect(condition, message)</code></td><td>Fails with <code>message</code> if <code>condition</code> is false</td></tr>
+<tr><td><code>t.skip(reason)</code></td><td>Skips the test</td></tr>
+<tr><td><code>t.waitFor(seconds, condition)</code></td><td>Waits until <code>condition()</code> is truthy; returns <code>false</code> if time runs out</td></tr>
+</table></div>
+<p>These tests use their own small <code>t</code>. Fixtures, matchers and time limits are not available inside Studio.</p>
+
+<h2 id="ref-cli">Reference: command line</h2>
+<pre><code>lune run test [-- folder] [options]</code></pre>
+<div class="table"><table>
+<tr><th>Argument</th><th>Effect</th></tr>
+<tr><td><code>folder</code></td><td>Folder of specs (default <code>tests</code>)</td></tr>
+<tr><td><code>-k words</code></td><td>Only tests whose "file &gt; name" contains the text, ignoring case</td></tr>
+<tr><td><code>-v</code></td><td>Also list passing tests</td></tr>
+<tr><td><code>--timeout seconds</code></td><td>Default time limit per test (more than 0; default 5)</td></tr>
+<tr><td><code>--isolate</code></td><td>Run each spec file in its own process. Kills a loop that never yields, and catches code that exits the process</td></tr>
+<tr><td><code>--seed n</code></td><td>Whole number; replays random and network failures</td></tr>
+<tr><td><code>--new name</code></td><td>Create <code>&lt;folder&gt;/&lt;name&gt;.spec.luau</code>. Letters, digits, <code>_</code>, <code>-</code> and <code>/</code>. Never overwrites</td></tr>
+</table></div>
+<p>An unknown option or a bad value prints the usage and exits with code 2.</p>
+
+<h2 id="ref-exit">Reference: exit codes</h2>
+<div class="table"><table>
+<tr><th>Code</th><th>Meaning</th></tr>
+<tr><td>0</td><td>Everything that ran passed (skipped tests don't fail the run), or <code>--new</code> created a file</td></tr>
+<tr><td>1</td><td>A test failed, a file couldn't load, or tests were left not run</td></tr>
+<tr><td>2</td><td>Nothing ran: missing folder, no matching tests, bad arguments, or <code>--new</code> found an existing file</td></tr>
+</table></div>
+
+<h2 id="ref-installer">Reference: installer</h2>
+<pre><code>lune run &lt;proofkit folder&gt;/install -- &lt;project folder&gt; [--github]</code></pre>
+<div class="table"><table>
+<tr><th>Exit code</th><th>Meaning</th></tr>
+<tr><td>0</td><td>Installed or updated</td></tr>
+<tr><td>1</td><td><code>.luaurc</code> can't be parsed, or already has a different <code>proofkit</code> alias. Nothing was changed</td></tr>
+<tr><td>2</td><td>Wrong arguments, or the project folder doesn't exist</td></tr>
+</table></div>
+
+<h2 id="limits">Limits</h2>
+<ul>
+<li>Stand-ins are not the engine: there is no physics, rendering or input.</li>
+<li>The fake network has no <code>RemoteFunction</code>. There are no built-in mocks or snapshots.</li>
+<li><code>modules</code> handles instance-style <code>require</code> inside a loaded file, not string requires.</li>
+<li>A loop that never yields can only be stopped with <code>--isolate</code>.</li>
+<li>Studio live tests have only been tried against a stand-in for Studio.</li>
+<li>Not published to Wally yet.</li>
+</ul>
+
+<h2 id="troubleshooting">Troubleshooting</h2>
+<div class="table"><table>
+<tr><th>What you see</th><th>What to do</th></tr>
+<tr><td><code>require("@proofkit")</code> can't be found</td><td>Run from the project root, and check that <code>.luaurc</code> has <code>"proofkit": "./tools/proofkit/src"</code></td></tr>
+<tr><td><code>This test has no stand-in for the module "X"</code></td><td>Add <code>X</code> to the second argument of <code>modules.new</code></td></tr>
+<tr><td><code>took longer than the time limit</code></td><td>Code is waiting on real time. Give it <code>t.clock.task</code>, or raise the limit with <code>{ timeout = n }</code></td></tr>
+<tr><td>The run hangs</td><td>A loop never yields. Run with <code>--isolate</code> to find it</td></tr>
+<tr><td><code>lune run test</code> ends early with a surprising code</td><td>Code under test called <code>process.exit</code>. Run with <code>--isolate</code></td></tr>
+<tr><td>A delayed callback never runs</td><td>The fake clock only moves on <code>clock:advance</code></td></tr>
+<tr><td>A test affects the next one through fake instances</td><td>Call <code>FakeInstance.reset()</code> in <code>test.before</code></td></tr>
+<tr><td>Random or network test fails</td><td>Rerun with the printed <code>--seed</code></td></tr>
+</table></div>
+</main>
+</div>
+</body>
+</html>

@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Documentation page in `docs/`, with its examples run by the tests.
+- Fixed: `expect` hung on a table with a `__call` metamethod, such as `source.anything`.
+
 ## 0.5.0
 
 - Fixed from review: isolated runs survive text that is not valid UTF-8, `--new` refuses a trailing slash, `t.cleanup` refuses a non-function.

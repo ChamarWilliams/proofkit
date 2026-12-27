@@ -25,6 +25,8 @@ tests/shop.spec.luau: 1 run
 1 passed, 0 failed in 0.00s
 ```
 
+**[Full documentation](https://chamarwilliams.github.io/proofkit/)**: installation, guides and a reference for every function.
+
 ## Why Proofkit
 
 - **Nothing to build.** Point it at a folder of tests. There is no Rojo project, place file or package manager step.

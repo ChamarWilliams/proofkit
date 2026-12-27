@@ -18,4 +18,18 @@ return function(test)
 		expect(ok).toBe(false)
 		expect(message).toContain("expected {a=2}, got {a=1}")
 	end)
+
+	-- Luau would call __call to loop over such a table, and never finish
+	test("a callable table can be compared without hanging", function()
+		local callable = setmetatable({}, {
+			__call = function(self)
+				return self
+			end,
+		})
+		expect(callable).toBe(callable)
+		expect(callable).toEqual(callable)
+		expect(function()
+			expect(callable).toBe(1)
+		end).toError("expected 1")
+	end)
 end

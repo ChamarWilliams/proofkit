@@ -17,7 +17,7 @@ local function show(value: any): string
 		return tostring(value)
 	end
 	local parts = {}
-	for key, item in value do
+	for key, item in next, value do
 		table.insert(parts, `{tostring(key)}={if type(item) == "table" then "{...}" else tostring(item)}`)
 	end
 	table.sort(parts)
@@ -33,10 +33,10 @@ end
 
 local function sortedKeys(left: any, right: any): { any }
 	local keys = {}
-	for key in left do
+	for key in next, left do
 		table.insert(keys, key)
 	end
-	for key in right do
+	for key in next, right do
 		if rawget(left, key) == nil then
 			table.insert(keys, key)
 		end

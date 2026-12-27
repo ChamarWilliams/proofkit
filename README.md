@@ -25,7 +25,7 @@ tests/shop.spec.luau: 1 run
 1 passed, 0 failed in 0.00s
 ```
 
-**[Full documentation](docs/index.html)**: installation, guides and a reference for every function.
+**[Full documentation](https://chamarwilliams.github.io/proofkit/)**: installation, guides and a reference for every function.
 
 ## Why Proofkit
 
